@@ -111,8 +111,12 @@ public final class Extras {
         int style = VConfig.integer(Module.CROSSHAIR, "style");
         int size = (int) VConfig.get(Module.CROSSHAIR, "size");
         int gap = (int) VConfig.get(Module.CROSSHAIR, "gap");
+        if (VConfig.bool(Module.CROSSHAIR, "dynamic") && VClientMod.speed() > 1.0) {
+            gap += (int) Math.min(5, VClientMod.speed() / 2);
+        }
         int thick = (int) VConfig.get(Module.CROSSHAIR, "thickness");
         int color = CommonSettings.COLORS[Math.clamp(VConfig.integer(Module.CROSSHAIR, "color"), 0, CommonSettings.COLORS.length - 1)];
+        if (VConfig.bool(Module.CROSSHAIR, "target") && client.targetedEntity != null) color = 0xFFFF4D4D;
         boolean outline = VConfig.bool(Module.CROSSHAIR, "outline");
         int half = thick / 2;
         if (style == 0 || style == 3) {
@@ -131,7 +135,25 @@ public final class Extras {
             }
             context.fill(cx, cy, cx + 1, cy + 1, color);
         }
+        long since = System.currentTimeMillis() - lastHit;
+        if (VConfig.bool(Module.CROSSHAIR, "hitMarker") && since < 250) {
+            int alpha = (int) (255 * (1 - since / 250.0));
+            int white = alpha << 24 | 0xFFFFFF;
+            for (int i = 4; i <= 8; i++) {
+                context.fill(cx - i, cy - i, cx - i + 1, cy - i + 1, white);
+                context.fill(cx + i, cy - i, cx + i + 1, cy - i + 1, white);
+                context.fill(cx - i, cy + i, cx - i + 1, cy + i + 1, white);
+                context.fill(cx + i, cy + i, cx + i + 1, cy + i + 1, white);
+            }
+        }
         return true;
+    }
+
+    private static long lastHit;
+
+    /** Called when the player swings at an entity (drives the hit marker). */
+    public static void markHit() {
+        lastHit = System.currentTimeMillis();
     }
 
     private static void bar(DrawContext context, int x, int y, int w, int h, int color, boolean outline) {

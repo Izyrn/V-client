@@ -39,7 +39,7 @@ public final class ModuleSettingsScreen extends Screen {
         rows.clear();
         rows.addAll(module.settings());
         int enabledRow = module.toggleable() ? 1 : 0;
-        int listHeight = Math.max(1, rows.size() + enabledRow) * ROW;
+        int listHeight = Math.max(1, rows.size() + enabledRow + (hasEditor() ? 1 : 0)) * ROW;
         panelHeight = Math.min(44 + listHeight + 12 + BUTTON_HEIGHT + 12, height - 8);
         panelX = (width - PANEL_WIDTH) / 2;
         panelY = (height - panelHeight) / 2;
@@ -47,6 +47,22 @@ public final class ModuleSettingsScreen extends Screen {
         int buttonWidth = (PANEL_WIDTH - 24 - 6) / 2;
         resetButton = new Area(panelX + 12, buttonY, buttonWidth, BUTTON_HEIGHT);
         backButton = new Area(panelX + 12 + buttonWidth + 6, buttonY, buttonWidth, BUTTON_HEIGHT);
+    }
+
+    private boolean hasEditor() {
+        return module == Module.COMMAND_BINDS || module == Module.KITS || module == Module.SERVER_LIST;
+    }
+
+    private Screen editor() {
+        return switch (module) {
+            case COMMAND_BINDS -> new CommandBindsScreen();
+            case KITS -> new KitsScreen();
+            default -> new ServerQuickScreen();
+        };
+    }
+
+    private int editorIndex() {
+        return (module.toggleable() ? 1 : 0) + rows.size();
     }
 
     private int rowY(int index) {
@@ -84,6 +100,10 @@ public final class ModuleSettingsScreen extends Screen {
             boolean arrows = setting.type() == Setting.Type.NUMBER || setting.type() == Setting.Type.CHOICE;
             drawRow(context, index++, setting.label(), display, on, setting.type() == Setting.Type.TOGGLE,
                     mouseX, mouseY, arrows);
+        }
+        if (hasEditor()) {
+            drawRow(context, editorIndex(), module == Module.COMMAND_BINDS ? "Edit commands" : "Open now", "OPEN",
+                    false, false, mouseX, mouseY, false);
         }
         if (rows.isEmpty() && !module.toggleable()) {
             context.drawText(textRenderer, "No settings.", panelX + 12, rowY(0) + 6, Hud.MUTED, false);
@@ -147,6 +167,10 @@ public final class ModuleSettingsScreen extends Screen {
                         x < control.x() + control.width() / 2.0 ? setting.previous(value) : setting.next(value));
             }
             applySideEffects();
+            return true;
+        }
+        if (hasEditor() && control(editorIndex()).contains(x, y)) {
+            client.setScreen(editor());
             return true;
         }
         if (resetButton.contains(x, y)) {

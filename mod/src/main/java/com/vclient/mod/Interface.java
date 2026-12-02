@@ -104,6 +104,21 @@ public final class Interface {
         return VConfig.enabled(Module.BETTER_HAND);
     }
 
+    /** Better Hand for everything, plus Shield View offsets when the item is a shield. */
+    public static boolean handActive(net.minecraft.item.ItemStack item) {
+        return handEnabled() || (VConfig.enabled(Module.SHIELD_TWEAKS) && item.isOf(net.minecraft.registry.Registries.ITEM.get(net.minecraft.util.Identifier.of("minecraft", "shield"))));
+    }
+
+    public static void applyHand(MatrixStack matrices, net.minecraft.item.ItemStack item) {
+        if (VConfig.enabled(Module.SHIELD_TWEAKS) && item.isOf(net.minecraft.registry.Registries.ITEM.get(net.minecraft.util.Identifier.of("minecraft", "shield")))) {
+            matrices.translate(VConfig.get(Module.SHIELD_TWEAKS, "x") / 100.0, VConfig.get(Module.SHIELD_TWEAKS, "y") / 100.0,
+                    VConfig.get(Module.SHIELD_TWEAKS, "z") / 100.0);
+            float size = (float) (VConfig.get(Module.SHIELD_TWEAKS, "size") / 100.0);
+            matrices.scale(size, size, size);
+        }
+        if (handEnabled()) applyHand(matrices);
+    }
+
     public static void applyHand(MatrixStack matrices) {
         matrices.translate(VConfig.get(Module.BETTER_HAND, "x") / 100.0, VConfig.get(Module.BETTER_HAND, "y") / 100.0,
                 VConfig.get(Module.BETTER_HAND, "z") / 100.0);

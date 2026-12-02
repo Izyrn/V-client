@@ -23,7 +23,19 @@ public final class VConfig {
     private static final Map<Module, int[]> POSITIONS = new EnumMap<>(Module.class);
     private static final Map<Module, Map<String, Double>> VALUES = new EnumMap<>(Module.class);
 
+    private static final Map<String, String> TEXTS = new HashMap<>();
+
     private VConfig() {}
+
+    /** Free text saved with the settings (command binds, kits). Empty when unset. */
+    public static String text(String key) {
+        return TEXTS.getOrDefault(key, "");
+    }
+
+    public static void setText(String key, String value) {
+        if (value == null || value.isEmpty()) TEXTS.remove(key); else TEXTS.put(key, value);
+        save();
+    }
 
     public static boolean enabled(Module module) {
         if (!module.toggleable()) return true;
@@ -86,6 +98,8 @@ public final class VConfig {
             JsonObject modules = root.getAsJsonObject("modules");
             JsonObject positions = root.getAsJsonObject("positions");
             JsonObject settings = root.getAsJsonObject("settings");
+            JsonObject texts = root.getAsJsonObject("texts");
+            if (texts != null) texts.entrySet().forEach(e -> TEXTS.put(e.getKey(), e.getValue().getAsString()));
             for (Module module : Module.values()) {
                 if (modules != null && modules.has(module.name())) {
                     ENABLED.put(module, modules.get(module.name()).getAsBoolean());
@@ -132,6 +146,9 @@ public final class VConfig {
         root.add("modules", modules);
         root.add("positions", positions);
         root.add("settings", settings);
+        JsonObject texts = new JsonObject();
+        TEXTS.forEach(texts::addProperty);
+        root.add("texts", texts);
         try {
             Files.createDirectories(FILE.getParent());
             Files.writeString(FILE, GSON.toJson(root), StandardCharsets.UTF_8);

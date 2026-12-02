@@ -34,7 +34,7 @@ public final class Hud {
     private static final Module[] LEFT_COLUMN = {Module.FPS, Module.CPS, Module.PING, Module.SPEED, Module.CLOCK,
             Module.MEMORY, Module.DAY_COUNTER, Module.SERVER_ADDRESS, Module.ITEM_COUNT, Module.LAST_DEATH,
             Module.DURABILITY, Module.LIGHT_LEVEL, Module.BIOME, Module.COMBO, Module.REACH, Module.COORDINATES,
-            Module.KEYSTROKES, Module.SESSION_STATS, Module.HEAL_HELPER};
+            Module.KEYSTROKES, Module.SESSION_STATS, Module.HEAL_HELPER, Module.SHIELD_STATUS};
     private static final String[] ROMAN = {"I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};
 
     private static final ArrayDeque<Long> LEFT_CLICKS = new ArrayDeque<>();
@@ -54,6 +54,7 @@ public final class Hud {
         Safe.run("Custom Sky", () -> Visuals.renderSky(context, client));
         Safe.run("Waypoint markers", () -> Waypoints.render(context, client));
         Safe.run("Heal Helper", () -> Interface.renderHealWarning(context, client));
+        Safe.run("Essentials", () -> Essentials.render(context, client));
         Safe.run("Island", () -> Island.render(context, client));
         for (Module module : Module.values()) {
             if (!module.hudElement() || !VConfig.enabled(module) || !visible(client, module)) continue;
@@ -330,6 +331,7 @@ public final class Hud {
             case TOGGLE_SPRINT -> new String[]{"[Sprinting (Toggled)]", ""};
             case COMBO -> Combat.comboText();
             case HEAL_HELPER -> Interface.healText(client);
+            case SHIELD_STATUS -> Essentials.shieldText(client);
             case REACH -> Combat.reachText(client.currentScreen instanceof HudEditorScreen);
             default -> new String[]{"", ""};
         };

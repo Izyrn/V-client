@@ -9,11 +9,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // The newest published launcher (mirror of website/update.json, served to launchers that cannot read the website).
 const LATEST_RELEASE = {
-  version: '1.8.5',
-  notes: '1.8.5: the Island (Spotify song, boss bars, kills, totem pops and server events at the top of the screen), Cooldown Timer, Custom Crosshair and Streamer Mode.',
+  version: '1.8.6',
+  notes: '1.8.6: the essentials pack - Low Health Indicator, HP Indicator, Free Look, Safe Drop, Client Kits, Command Binds, Server List, Mouse Tweaks, Shulker Tooltip, Shield Status and View, Low Fire, No Pumpkin Blur, Clear Water and Lava, Inventory Sneak, Player Hitboxes and crosshair addons.',
   mandatory: false,
-  size: 95697920,
-  sha256: 'd55ac52a43d356ae6c14c65f6768449924398732e52767476c8f20643fde1c13',
+  size: 95753216,
+  sha256: 'd0686fa675269a13bf8c64840215d3300036ac91b054e8200ca4ff81be6133b2',
   url: 'https://izyrn.github.io/V-client/VSMPClientSetup.exe',
 };
 

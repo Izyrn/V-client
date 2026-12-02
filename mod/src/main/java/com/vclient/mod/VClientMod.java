@@ -84,6 +84,7 @@ public final class VClientMod implements ClientModInitializer {
         Safe.run("Presence", () -> Presence.tick(client));
         Safe.run("Island", () -> Island.tick(client));
         Safe.run("Combat notifier", () -> Extras.tick(client));
+        Safe.run("Essentials", () -> Essentials.tick(client));
         FpsRecorder.tick(client);
         PerfProbe.tick(client);
         SkinSync.tick(client);
@@ -151,7 +152,7 @@ public final class VClientMod implements ClientModInitializer {
         }
     }
 
-    private static boolean keyDown(MinecraftClient client, int key) {
+    static boolean keyDown(MinecraftClient client, int key) {
         return key != Setting.NO_KEY && GLFW.glfwGetKey(client.getWindow().getHandle(), key) == GLFW.GLFW_PRESS;
     }
 

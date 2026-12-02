@@ -1,10 +1,10 @@
 {
-    "version":  "1.8.5",
+    "version":  "1.8.6",
     "url":  "/VSMPClientSetup.exe",
-    "sha256":  "d55ac52a43d356ae6c14c65f6768449924398732e52767476c8f20643fde1c13",
-    "size":  95697920,
-    "notes":  "1.8.5: the Island (Spotify song, boss bars, kills, totem pops and server events at the top of the screen), Cooldown Timer, Custom Crosshair and Streamer Mode.",
+    "sha256":  "d0686fa675269a13bf8c64840215d3300036ac91b054e8200ca4ff81be6133b2",
+    "size":  95753216,
+    "notes":  "1.8.6: the essentials pack - Low Health Indicator, HP Indicator, Free Look, Safe Drop, Client Kits, Command Binds, Server List, Mouse Tweaks, Shulker Tooltip, Shield Status and View, Low Fire, No Pumpkin Blur, Clear Water and Lava, Inventory Sneak, Player Hitboxes and crosshair addons.",
     "mandatory":  false,
     "minSupported":  "0.0.0",
-    "publishedAt":  "2026-11-22T11:13:21.0560415Z"
+    "publishedAt":  "2026-12-02T10:56:57.3589332Z"
 }

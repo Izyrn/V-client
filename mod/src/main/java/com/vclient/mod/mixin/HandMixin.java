@@ -25,11 +25,11 @@ public abstract class HandMixin {
                                    float swingProgress, ItemStack item, float equipProgress, MatrixStack matrices,
                                    OrderedRenderCommandQueue queue, int light, CallbackInfo info) {
         vclient$pushed = false;
-        if (!Interface.handEnabled()) return;
+        if (!Interface.handActive(item)) return;
         matrices.push();
         vclient$pushed = true;
         try {
-            Interface.applyHand(matrices);
+            Interface.applyHand(matrices, item);
         } catch (RuntimeException e) {
             com.vclient.mod.VClientMod.LOGGER.warn("[VYRN] Better Hand failed: {}", e.toString());
         }

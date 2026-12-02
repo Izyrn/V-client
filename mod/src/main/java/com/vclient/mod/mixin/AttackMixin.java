@@ -16,6 +16,7 @@ public abstract class AttackMixin {
     @Inject(method = "attackEntity(Lnet/minecraft/entity/player/PlayerEntity;Lnet/minecraft/entity/Entity;)V",
             at = @At("HEAD"), require = 0)
     private void vclient$onAttack(PlayerEntity player, Entity target, CallbackInfo info) {
+        com.vclient.mod.Extras.markHit();
         com.vclient.mod.Safe.run("Combat HUD", () -> Combat.onAttack(MinecraftClient.getInstance(), target));
     }
 }

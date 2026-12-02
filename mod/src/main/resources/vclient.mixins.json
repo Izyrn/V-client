@@ -19,7 +19,17 @@
     "PlayerListEntryMixin",
     "ScoreboardMixin",
     "ScreenMixin",
-    "TabPingMixin"
+    "TabPingMixin",
+    "FreeLookEntityMixin",
+    "FreeLookCameraMixin",
+    "SafeDropMixin",
+    "NoPumpkinMixin",
+    "OverlayRendererMixin",
+    "WaterFogMixin",
+    "LavaFogMixin",
+    "MouseTweaksMixin",
+    "ShulkerTooltipMixin",
+    "NameTagHealthMixin"
   ],
   "injectors": {
     "defaultRequire": 1
