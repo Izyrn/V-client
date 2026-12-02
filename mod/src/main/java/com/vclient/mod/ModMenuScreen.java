@@ -53,6 +53,10 @@ public final class ModMenuScreen extends Screen {
         MOVEMENT("Movement", Module.TOGGLE_SPRINT, Module.TOGGLE_SNEAK, Module.ZOOM, Module.SPEED, Module.WAYPOINTS, Module.MINIMAP),
         HUD("HUD", Module.FPS, Module.KEYSTROKES, Module.CPS, Module.PING, Module.CLOCK, Module.SERVER_ADDRESS,
                 Module.ISLAND, Module.MINIMAP, Module.CUSTOM_SCOREBOARD, Module.CUSTOM_TAB, Module.STREAMER_MODE),
+        ESSENTIALS("Essentials", Module.LOW_HEALTH, Module.XP_HEALTH, Module.HP_INDICATOR, Module.SHIELD_STATUS,
+                Module.SHIELD_TWEAKS, Module.LOW_FIRE, Module.NO_PUMPKIN, Module.CLEAR_WATER, Module.CLEAR_LAVA,
+                Module.SHULKER_TIP, Module.DROP_CONFIRM, Module.MOUSE_TWEAKS, Module.FREE_LOOK, Module.INVENTORY_SNEAK,
+                Module.HITBOXES, Module.SERVER_LIST, Module.COMMAND_BINDS, Module.KITS),
         PERFORMANCE("Performance", Module.MEMORY, Module.FPS),
         FUN("Fun", Module.COSMETICS, Module.CLIENT);
 
