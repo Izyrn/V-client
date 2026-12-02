@@ -1,10 +1,10 @@
 {
-    "version":  "1.8.8",
+    "version":  "1.8.9",
     "url":  "/VSMPClientSetup.exe",
-    "sha256":  "bc9179ec3a44b4fd7852126b91632a00c3522936517a8d1b045f70d236753a25",
+    "sha256":  "892586adc5eb63d255845a1483d67ffa290a41c2552489035381ad9efbc53c37",
     "size":  95755776,
-    "notes":  "1.8.8: Client Kits fixed - Apply now moves items into your saved layout, keeps stack sizes, gives missing items in creative, and tells you what it did.",
+    "notes":  "1.8.9: Client Kits can now fetch missing items with /give when you have cheats or operator rights, then sort them into your saved slots.",
     "mandatory":  false,
     "minSupported":  "0.0.0",
-    "publishedAt":  "2026-12-02T11:24:14.3023126Z"
+    "publishedAt":  "2026-12-02T11:34:37.3636762Z"
 }

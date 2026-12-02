@@ -157,7 +157,8 @@ public enum Module {
             Setting.key("key3", "Bind 3 key", Setting.NO_KEY),
             Setting.key("key4", "Bind 4 key", Setting.NO_KEY)),
     KITS("Client Kits", "Save your inventory layout and re-sort it with one click", true, Kind.FEATURE,
-            Setting.key("key", "Kits menu key", GLFW.GLFW_KEY_H)),
+            Setting.key("key", "Kits menu key", GLFW.GLFW_KEY_H),
+            Setting.toggle("giveCommand", "Use /give for missing items (needs cheats)", true)),
     NO_HURT_CAM("No Hurt Cam", "No shake when hit", false, Kind.FEATURE),
     TOGGLE_SPRINT("Toggle Sprint", "Tap to keep sprinting", false, Kind.HUD),
     TOGGLE_SNEAK("Toggle Sneak", "Tap to keep sneaking", false, Kind.FEATURE);

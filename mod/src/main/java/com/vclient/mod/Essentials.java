@@ -49,6 +49,9 @@ public final class Essentials {
     private static String dropAskedFor = "";
     private static long lastScroll;
     private static ItemStack shieldStack;
+    private static int pendingKit;
+    private static int pendingTicks;
+    private static boolean kitRetry;
 
     private static net.minecraft.component.ComponentType<ContainerComponent> containerType;
 
@@ -76,6 +79,16 @@ public final class Essentials {
             return;
         }
         boolean inGame = client.currentScreen == null;
+        if (pendingKit > 0 && --pendingTicks <= 0) {
+            int kit = pendingKit;
+            pendingKit = 0;
+            kitRetry = true;
+            try {
+                loadKit(client, kit);
+            } finally {
+                kitRetry = false;
+            }
+        }
 
         boolean wantLook = inGame && VConfig.enabled(Module.FREE_LOOK)
                 && VClientMod.keyDown(client, VConfig.integer(Module.FREE_LOOK, "key"));
@@ -390,6 +403,7 @@ public final class Essentials {
             moved++;
         }
         int given = 0;
+        int requested = 0;
         int missing = 0;
         for (int target = 0; target < 36; target++) {
             String wanted = kitId(want[target]);
@@ -398,14 +412,22 @@ public final class Essentials {
                 ItemStack give = new ItemStack(Registries.ITEM.get(Identifier.of(wanted)), kitCount(want[target]));
                 client.interactionManager.clickCreativeStack(give, slotId(target));
                 given++;
+            } else if (!kitRetry && client.getNetworkHandler() != null && VConfig.bool(Module.KITS, "giveCommand")) {
+                client.getNetworkHandler().sendChatCommand("give @s " + wanted + " " + kitCount(want[target]));
+                requested++;
             } else {
                 missing++;
             }
         }
         String result = "Kit " + kit + ": " + moved + " moved";
         if (given > 0) result += ", " + given + " given";
+        if (requested > 0) {
+            result += ", asked the server for " + requested + " with /give";
+            pendingKit = kit;
+            pendingTicks = 12;
+        }
         if (missing > 0) result += ", " + missing + " missing";
-        if (moved == 0 && given == 0 && missing == 0) result = "Kit " + kit + " already matches your inventory";
+        if (moved == 0 && given == 0 && missing == 0 && requested == 0) result = "Kit " + kit + " already matches your inventory";
         say(client, result, missing > 0 ? 0xFFD166 : 0x7CF29A);
     }
 

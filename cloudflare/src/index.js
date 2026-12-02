@@ -9,11 +9,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // The newest published launcher (mirror of website/update.json, served to launchers that cannot read the website).
 const LATEST_RELEASE = {
-  version: '1.8.8',
-  notes: '1.8.8: Client Kits fixed - Apply now moves items into your saved layout, keeps stack sizes, gives missing items in creative, and tells you what it did.',
+  version: '1.8.9',
+  notes: '1.8.9: Client Kits can now fetch missing items with /give when you have cheats or operator rights, then sort them into your saved slots.',
   mandatory: false,
   size: 95755776,
-  sha256: 'bc9179ec3a44b4fd7852126b91632a00c3522936517a8d1b045f70d236753a25',
+  sha256: '892586adc5eb63d255845a1483d67ffa290a41c2552489035381ad9efbc53c37',
   url: 'https://izyrn.github.io/V-client/VSMPClientSetup.exe',
 };
 
