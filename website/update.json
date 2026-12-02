@@ -1,10 +1,10 @@
 {
-    "version":  "1.8.7",
+    "version":  "1.8.8",
     "url":  "/VSMPClientSetup.exe",
-    "sha256":  "5e70108ef3915c3dac3761c76261930ff85168783af3b374005300279d4c122b",
-    "size":  95754752,
-    "notes":  "1.8.7: the new essentials now show in the Right Shift menu under the Essentials tab (Low Health Indicator, HP Indicator, Free Look, Safe Drop, Client Kits, Command Binds, Server List, Mouse Tweaks, Shulker Tooltip, Shield View, Low Fire, Clear Water and Lava and more).",
+    "sha256":  "bc9179ec3a44b4fd7852126b91632a00c3522936517a8d1b045f70d236753a25",
+    "size":  95755776,
+    "notes":  "1.8.8: Client Kits fixed - Apply now moves items into your saved layout, keeps stack sizes, gives missing items in creative, and tells you what it did.",
     "mandatory":  false,
     "minSupported":  "0.0.0",
-    "publishedAt":  "2026-12-02T11:06:19.4257694Z"
+    "publishedAt":  "2026-12-02T11:24:14.3023126Z"
 }

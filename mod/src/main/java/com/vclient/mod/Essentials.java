@@ -311,14 +311,14 @@ public final class Essentials {
 
     // ---- client kits --------------------------------------------------------------------------------------
 
-    /** Saves the 36 inventory slots (hotbar first) as item ids. */
+    /** Saves the 36 inventory slots (hotbar first) as "item*count", "-" for an empty slot. */
     public static void saveKit(MinecraftClient client, int kit) {
         if (client.player == null) return;
         StringBuilder layout = new StringBuilder();
         for (int i = 0; i < 36; i++) {
             ItemStack stack = client.player.getInventory().getStack(i);
             if (i > 0) layout.append(',');
-            layout.append(stack.isEmpty() ? "-" : Registries.ITEM.getId(stack.getItem()).toString());
+            layout.append(stack.isEmpty() ? "-" : Registries.ITEM.getId(stack.getItem()) + "*" + stack.getCount());
         }
         VConfig.setText("kit" + kit, layout.toString());
         client.inGameHud.setOverlayMessage(Text.literal("Kit " + kit + " saved").styled(s -> s.withColor(0x7CF29A)), false);
@@ -332,15 +332,40 @@ public final class Essentials {
         return inventoryIndex < 9 ? 36 + inventoryIndex : inventoryIndex;
     }
 
-    /** Re-sorts the inventory to match a saved kit by swapping stacks around. Items that are missing are skipped. */
+    private static String kitId(String entry) {
+        int star = entry.indexOf('*');
+        return star < 0 ? entry : entry.substring(0, star);
+    }
+
+    private static int kitCount(String entry) {
+        int star = entry.indexOf('*');
+        if (star < 0) return 1;
+        try {
+            return Math.max(1, Integer.parseInt(entry.substring(star + 1)));
+        } catch (NumberFormatException e) {
+            return 1;
+        }
+    }
+
+    private static void say(MinecraftClient client, String message, int color) {
+        client.inGameHud.setOverlayMessage(Text.literal(message).styled(s -> s.withColor(color)), false);
+    }
+
+    /**
+     * Rebuilds the saved kit: items you already carry are swapped into their saved slots, and in creative mode any item
+     * still missing is given to you. In survival, items you do not have cannot be created, so they are reported.
+     */
     public static void loadKit(MinecraftClient client, int kit) {
         if (client.player == null || client.interactionManager == null) return;
         String[] want = VConfig.text("kit" + kit).split(",");
         if (want.length != 36) {
-            client.inGameHud.setOverlayMessage(Text.literal("Kit " + kit + " is empty").styled(s -> s.withColor(0xFF6B6B)), false);
+            say(client, "Kit " + kit + " is empty", 0xFF6B6B);
             return;
         }
-        if (!client.player.currentScreenHandler.getCursorStack().isEmpty()) return;
+        if (!client.player.currentScreenHandler.getCursorStack().isEmpty()) {
+            say(client, "Put down the item on your cursor first", 0xFF6B6B);
+            return;
+        }
         String[] have = new String[36];
         for (int i = 0; i < 36; i++) {
             ItemStack stack = client.player.getInventory().getStack(i);
@@ -349,10 +374,11 @@ public final class Essentials {
         int syncId = client.player.playerScreenHandler.syncId;
         int moved = 0;
         for (int target = 0; target < 36; target++) {
-            if (want[target].equals("-") || have[target].equals(want[target])) continue;
+            String wanted = kitId(want[target]);
+            if (wanted.equals("-") || have[target].equals(wanted)) continue;
             int source = -1;
             for (int j = 0; j < 36 && source < 0; j++) {
-                if (j != target && have[j].equals(want[target]) && !have[j].equals(want[j])) source = j;
+                if (j != target && have[j].equals(wanted) && !have[j].equals(kitId(want[j]))) source = j;
             }
             if (source < 0) continue;
             for (int slot : new int[]{slotId(target), slotId(source), slotId(target)}) {
@@ -363,15 +389,34 @@ public final class Essentials {
             have[source] = swap;
             moved++;
         }
-        client.inGameHud.setOverlayMessage(Text.literal("Kit " + kit + " applied (" + moved + " moves)")
-                .styled(s -> s.withColor(0x7CF29A)), false);
+        int given = 0;
+        int missing = 0;
+        for (int target = 0; target < 36; target++) {
+            String wanted = kitId(want[target]);
+            if (wanted.equals("-") || have[target].equals(wanted)) continue;
+            if (client.player.isCreative()) {
+                ItemStack give = new ItemStack(Registries.ITEM.get(Identifier.of(wanted)), kitCount(want[target]));
+                client.interactionManager.clickCreativeStack(give, slotId(target));
+                given++;
+            } else {
+                missing++;
+            }
+        }
+        String result = "Kit " + kit + ": " + moved + " moved";
+        if (given > 0) result += ", " + given + " given";
+        if (missing > 0) result += ", " + missing + " missing";
+        if (moved == 0 && given == 0 && missing == 0) result = "Kit " + kit + " already matches your inventory";
+        say(client, result, missing > 0 ? 0xFFD166 : 0x7CF29A);
     }
 
     static List<String> kitPreview(int kit) {
         List<String> names = new ArrayList<>();
         String saved = VConfig.text("kit" + kit);
         if (saved.isEmpty()) return names;
-        for (String id : saved.split(",")) if (!id.equals("-") && !names.contains(id)) names.add(id.replace("minecraft:", ""));
+        for (String entry : saved.split(",")) {
+            String id = kitId(entry);
+            if (!id.equals("-") && !names.contains(id)) names.add(id.replace("minecraft:", ""));
+        }
         return names;
     }
 }

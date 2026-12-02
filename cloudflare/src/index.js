@@ -9,11 +9,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // The newest published launcher (mirror of website/update.json, served to launchers that cannot read the website).
 const LATEST_RELEASE = {
-  version: '1.8.7',
-  notes: '1.8.7: the new essentials now show in the Right Shift menu under the Essentials tab (Low Health Indicator, HP Indicator, Free Look, Safe Drop, Client Kits, Command Binds, Server List, Mouse Tweaks, Shulker Tooltip, Shield View, Low Fire, Clear Water and Lava and more).',
+  version: '1.8.8',
+  notes: '1.8.8: Client Kits fixed - Apply now moves items into your saved layout, keeps stack sizes, gives missing items in creative, and tells you what it did.',
   mandatory: false,
-  size: 95754752,
-  sha256: '5e70108ef3915c3dac3761c76261930ff85168783af3b374005300279d4c122b',
+  size: 95755776,
+  sha256: 'bc9179ec3a44b4fd7852126b91632a00c3522936517a8d1b045f70d236753a25',
   url: 'https://izyrn.github.io/V-client/VSMPClientSetup.exe',
 };
 
