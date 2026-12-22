@@ -5,7 +5,9 @@ import javafx.scene.image.Image;
 import javafx.stage.Stage;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.concurrent.ExecutorService;
+import java.util.function.Consumer;
 
 /** What the feature pages need from the launcher window, kept narrow so they stay independent of LauncherApp. */
 interface FeatureHost {
@@ -47,6 +49,16 @@ interface FeatureHost {
     ModrinthModService.Target fabricTarget() throws IOException;
 
     ModrinthModService modrinth();
+
+    /** The launcher for separate instances: exact Java from Mojang's manifest, no Boost or extra JVM arguments. */
+    MinecraftLauncher instanceLauncher();
+
+    /**
+     * Starts {@code version} with the selected account in its own {@code gameDirectory}, sharing only versions,
+     * libraries and assets with VYRN's game folder. Blocks until the game closes; call it off the UI thread.
+     */
+    void launchInstance(MinecraftLauncher.InstalledVersion version, Path gameDirectory, int memoryGb,
+                        Consumer<String> output) throws Exception;
 
     /** Re-draws the current page after the colour theme changed. */
     void themeChanged();

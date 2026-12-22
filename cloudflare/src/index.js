@@ -9,11 +9,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // The newest published launcher (mirror of website/update.json, served to launchers that cannot read the website).
 const LATEST_RELEASE = {
-  version: '1.8.9',
-  notes: '1.8.9: Client Kits can now fetch missing items with /give when you have cheats or operator rights, then sort them into your saved slots.',
+  version: '1.8.10',
+  notes: '1.8.10: New one-click Performance profile - installs OneClient\'s optimisation pack in its own folder (your mods, worlds and settings stay untouched), with mod on/off switches, your own mods, updates and credits. Also fixes the Minecraft version list failing to load.',
   mandatory: false,
-  size: 95755776,
-  sha256: '892586adc5eb63d255845a1483d67ffa290a41c2552489035381ad9efbc53c37',
+  size: 95843328,
+  sha256: 'a10ee1bd1afc6f8ce3eef7ce07561b12ea4ddf8fb0cfb83752d4c2df405835f3',
   url: 'https://izyrn.github.io/V-client/VSMPClientSetup.exe',
 };
 

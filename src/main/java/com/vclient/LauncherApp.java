@@ -67,7 +67,7 @@ import java.util.function.Consumer;
 
 public final class LauncherApp extends Application {
     private enum Page {
-        HOME, BROWSER, YOUTUBE, MUSIC, SERVERS, LIBRARY, MODS, PACKS, BOOST, FPS_TEST, PERFORMANCE, WARDROBE, COSMETICS, PROFILE, RECORDINGS,
+        HOME, BROWSER, YOUTUBE, MUSIC, SERVERS, LIBRARY, MODS, PACKS, BOOST, FPS_TEST, PERFORMANCE, PERFORMANCE_PROFILE, WARDROBE, COSMETICS, PROFILE, RECORDINGS,
         SCREENSHOTS, FRIENDS, NEWS, ASSISTANT, LOGS, CONSOLE, SETTINGS, DISCORD
     }
 
@@ -1343,6 +1343,17 @@ public final class LauncherApp extends Application {
         });
     }
 
+    private MinecraftLauncher instanceLauncher;
+
+    /**
+     * A launcher for separate instances such as the Performance profile: it uses the exact Java that Minecraft asks
+     * for (not the Settings override) and none of the Boost, benchmark or extra-JVM-argument hooks.
+     */
+    private synchronized MinecraftLauncher instanceLauncher() {
+        if (instanceLauncher == null) instanceLauncher = new MinecraftLauncher(javaRuntimeManager::resolve);
+        return instanceLauncher;
+    }
+
     private FeatureHost featureHost() {
         if (featureHost == null) {
             featureHost = new FeatureHost() {
@@ -1369,6 +1380,16 @@ public final class LauncherApp extends Application {
                 @Override public BackendClient backend() { return LauncherApp.this.backend(); }
                 @Override public void openFriends() { navigate(Page.FRIENDS); }
                 @Override public ModrinthModService modrinth() { return modrinthModService; }
+                @Override public MinecraftLauncher instanceLauncher() { return instanceLauncher(); }
+                @Override public void launchInstance(MinecraftLauncher.InstalledVersion version, Path gameDirectory,
+                                                     int memoryGb, Consumer<String> output) throws Exception {
+                    PlayerAccount current = account;
+                    if (current == null) throw new IOException("Sign in or add an offline account on the Home page first.");
+                    boolean offline = settings.offlineMode();
+                    PlayerAccount player = offline ? current : refreshedAccount();
+                    instanceLauncher().launchInstance(settings.minecraftDirectory(), gameDirectory, version, memoryGb,
+                            player, output, offline);
+                }
                 @Override public ModrinthModService.Target fabricTarget() throws IOException {
                     Path directory = settings.minecraftDirectory();
                     MinecraftLauncher.InstalledVersion fabric = gameLauncher.findVersions(directory).stream()
@@ -3941,7 +3962,7 @@ public final class LauncherApp extends Application {
         navigation.setStyle("-fx-background-color: rgba(7, 19, 33, 0.72); -fx-border-color: transparent rgba(124, 235, 255, 0.14) transparent transparent;");
         List<Page> mainPages = List.of(Page.HOME, Page.MODS, Page.COSMETICS, Page.BOOST, Page.YOUTUBE, Page.MUSIC, Page.RECORDINGS,
                 Page.NEWS);
-        List<Page> morePages = List.of(Page.SERVERS, Page.LIBRARY, Page.PACKS, Page.WARDROBE, Page.FRIENDS, Page.DISCORD,
+        List<Page> morePages = List.of(Page.SERVERS, Page.LIBRARY, Page.PACKS, Page.PERFORMANCE_PROFILE, Page.WARDROBE, Page.FRIENDS, Page.DISCORD,
                 Page.PROFILE, Page.SCREENSHOTS, Page.FPS_TEST, Page.PERFORMANCE, Page.BROWSER, Page.ASSISTANT,
                 Page.LOGS, Page.CONSOLE);
         navigationButtons.clear();
@@ -4023,6 +4044,9 @@ public final class LauncherApp extends Application {
                     "PvP, FPS, SMP and Builder packs, installed in one click.", PacksPage::build);
             case FPS_TEST -> showFeaturePage(Page.FPS_TEST, "FrostBoost", "❄ FPS Comparison",
                     "Before and after, diagnostics, and proof that your settings are really applied.", BenchmarkPage::build);
+            case PERFORMANCE_PROFILE -> showFeaturePage(Page.PERFORMANCE_PROFILE, "One click", "⚡ Performance profile",
+                    "OneClient's optimisation pack in its own VYRN instance: your normal mods, worlds and settings stay untouched.",
+                    PerformanceProfilePage::build);
             case PERFORMANCE -> showFeaturePage(Page.PERFORMANCE, "Performance", "FPS & PC analysis",
                     "How the game runs on your PC, and what to change to make it run better.", PerformancePage::build);
             case RECORDINGS -> showFeaturePage(Page.RECORDINGS, "Capture", "❄ Frozen Memories",
@@ -4073,6 +4097,7 @@ public final class LauncherApp extends Application {
             case PACKS -> "▦\nPacks";
             case FPS_TEST -> "⇄\nCompare";
             case PERFORMANCE -> "◔\nFPS";
+            case PERFORMANCE_PROFILE -> "⚡\nPerformance";
             case PROFILE -> "☺\nProfile";
             case RECORDINGS -> "❄\nMemories";
             case SCREENSHOTS -> "▣\nShots";

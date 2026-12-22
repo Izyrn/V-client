@@ -1,10 +1,10 @@
 {
-    "version":  "1.8.9",
+    "version":  "1.8.10",
     "url":  "/VSMPClientSetup.exe",
-    "sha256":  "892586adc5eb63d255845a1483d67ffa290a41c2552489035381ad9efbc53c37",
-    "size":  95755776,
-    "notes":  "1.8.9: Client Kits can now fetch missing items with /give when you have cheats or operator rights, then sort them into your saved slots.",
+    "sha256":  "a10ee1bd1afc6f8ce3eef7ce07561b12ea4ddf8fb0cfb83752d4c2df405835f3",
+    "size":  95843328,
+    "notes":  "1.8.10: New one-click Performance profile - installs OneClient\u0027s optimisation pack in its own folder (your mods, worlds and settings stay untouched), with mod on/off switches, your own mods, updates and credits. Also fixes the Minecraft version list failing to load.",
     "mandatory":  false,
     "minSupported":  "0.0.0",
-    "publishedAt":  "2026-12-02T11:34:37.3636762Z"
+    "publishedAt":  "2026-12-22T15:23:58.8746865Z"
 }

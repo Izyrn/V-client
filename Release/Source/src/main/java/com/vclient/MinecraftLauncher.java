@@ -160,6 +160,8 @@ final class MinecraftLauncher {
             for (Path directory : directories.filter(Files::isDirectory).toList()) {
                 String folderId = directory.getFileName().toString();
                 if (!PROFILE_ID.matcher(folderId).matches()) continue;
+                // The Performance profile's loader is launched only from its own page, with its own game folder.
+                if (folderId.startsWith(PerformancePack.PROFILE_PREFIX)) continue;
                 Path jsonFile = directory.resolve(folderId + ".json");
                 if (!Files.isRegularFile(jsonFile)) continue;
                 JsonNode metadata = JSON.readTree(jsonFile.toFile());
@@ -214,8 +216,8 @@ final class MinecraftLauncher {
         }
         if (versions.stream().noneMatch(version -> version.id().equals(latestRelease)
                 && version.type().equals("release"))
-                || versions.stream().noneMatch(version -> version.id().equals(latestSnapshot)
-                && version.type().equals("snapshot"))) {
+                // Right after a release Mojang points "latest snapshot" at that release, so either type is fine.
+                || versions.stream().noneMatch(version -> version.id().equals(latestSnapshot))) {
             throw new IOException("Mojang's latest version IDs were not present in its version list.");
         }
         onOutput.accept("Mojang version catalog loaded: " + versions.size()
@@ -226,6 +228,14 @@ final class MinecraftLauncher {
 
     InstalledVersion installVersion(Path minecraftDirectory, AvailableVersion available,
                                     Consumer<String> onOutput) throws Exception {
+        InstalledVersion installed = installVersionMetadata(minecraftDirectory, available, onOutput);
+        prepareVersionFiles(minecraftDirectory, installed, onOutput, false);
+        return installed;
+    }
+
+    /** Downloads and checks only the version's manifest (versions/&lt;id&gt;/&lt;id&gt;.json); no game files. */
+    InstalledVersion installVersionMetadata(Path minecraftDirectory, AvailableVersion available,
+                                            Consumer<String> onOutput) throws Exception {
         if (available == null || !VERSION_ID.matcher(available.id()).matches()
                 || !available.sha1().matches("[0-9a-fA-F]{40}")) {
             throw new IOException("The selected Mojang version descriptor is invalid.");
@@ -255,9 +265,7 @@ final class MinecraftLauncher {
                 Files.deleteIfExists(temporaryMetadata);
             }
         }
-        InstalledVersion installed = new InstalledVersion(available.id(), available.type(), metadataFile, "Vanilla");
-        prepareVersionFiles(minecraftDirectory, installed, onOutput);
-        return installed;
+        return new InstalledVersion(available.id(), available.type(), metadataFile, "Vanilla");
     }
 
     InstalledVersion installLatestRelease(Path minecraftDirectory, Consumer<String> onOutput) throws Exception {
@@ -333,8 +341,21 @@ final class MinecraftLauncher {
         launch(minecraftDirectory, selected, memoryGb, account, onOutput, false);
     }
 
+    /**
+     * Downloads everything a loader profile needs (client, libraries, assets and the Java that Mojang's manifest asks
+     * for) without starting the game. Used by the Performance profile.
+     */
+    void prepareProfile(Path minecraftDirectory, InstalledVersion selected, Consumer<String> onOutput) throws Exception {
+        prepareVersionFiles(minecraftDirectory, selected, onOutput, true);
+    }
+
+    /** The Java major version Mojang's manifest names for this Minecraft release, with no launcher overrides. */
+    static int manifestJavaMajor(JsonNode version) {
+        return version.path("javaVersion").path("majorVersion").asInt(17);
+    }
+
     private void prepareVersionFiles(Path minecraftDirectory, InstalledVersion selected,
-                                     Consumer<String> onOutput) throws Exception {
+                                     Consumer<String> onOutput, boolean plain) throws Exception {
         Path versionFile = selected.jsonFile().toAbsolutePath().normalize();
         ResolvedVersion resolved = loadVersion(versionFile, new ArrayList<>());
         ObjectNode version = resolved.metadata();
@@ -384,7 +405,7 @@ final class MinecraftLauncher {
             onOutput.accept("Minecraft version " + selected.id() + " has no asset index.");
         }
 
-        int javaMajor = requiredJavaMajor(version, resolved.clientVersionId());
+        int javaMajor = plain ? manifestJavaMajor(version) : requiredJavaMajor(version, resolved.clientVersionId());
         onOutput.accept("Installing/checking required Java " + javaMajor + " runtime...");
         Path java = javaRuntimeResolver.resolve(javaMajor, onOutput, true);
         if (!Files.isRegularFile(java)) {
@@ -436,16 +457,31 @@ final class MinecraftLauncher {
                         PlayerAccount account, Consumer<String> onOutput, boolean offlineOnly,
                         String serverHost, int serverPort) throws Exception {
         try (LaunchLog launchLog = new LaunchLog(minecraftDirectory, onOutput)) {
-            launchInternal(minecraftDirectory, selected, memoryGb, account, launchLog.output(), offlineOnly,
-                    serverHost, serverPort);
+            launchInternal(minecraftDirectory, minecraftDirectory, false, selected, memoryGb, account,
+                    launchLog.output(), offlineOnly, serverHost, serverPort);
         }
     }
 
-    private void launchInternal(Path minecraftDirectory, InstalledVersion selected, int memoryGb,
-                                PlayerAccount account, Consumer<String> onOutput, boolean offlineOnly,
+    /**
+     * Starts a profile in its own game folder ({@code gameDirectory}: mods, config, saves, options.txt), sharing only
+     * the versions, libraries and assets in {@code minecraftDirectory}. This is a plain launch: Java comes from Mojang's
+     * manifest, memory is {@code -Xmx<memoryGb>G}, and none of VYRN's own extras run (no Boost flags or video settings,
+     * no extra JVM arguments from Settings, no VYRN mod properties, no bundled resource pack).
+     */
+    void launchInstance(Path minecraftDirectory, Path gameDirectory, InstalledVersion selected, int memoryGb,
+                        PlayerAccount account, Consumer<String> onOutput, boolean offlineOnly) throws Exception {
+        Files.createDirectories(gameDirectory);
+        try (LaunchLog launchLog = new LaunchLog(gameDirectory, onOutput)) {
+            launchInternal(minecraftDirectory, gameDirectory, true, selected, memoryGb, account,
+                    launchLog.output(), offlineOnly, "", 0);
+        }
+    }
+
+    private void launchInternal(Path minecraftDirectory, Path gameDirectory, boolean plain, InstalledVersion selected,
+                                int memoryGb, PlayerAccount account, Consumer<String> onOutput, boolean offlineOnly,
                                 String serverHost, int serverPort) throws Exception {
         onOutput.accept("Launch diagnostics started. Game directory: "
-                + minecraftDirectory.toAbsolutePath().normalize());
+                + gameDirectory.toAbsolutePath().normalize());
         if (account == null) throw new IOException("Select a Microsoft, Ely.by, or offline account before playing.");
         if (memoryGb < 1 || memoryGb > LauncherSettings.maxMemory()) {
             throw new IOException("Selected game memory is outside the available range.");
@@ -492,7 +528,7 @@ final class MinecraftLauncher {
         }
         onOutput.accept("Minecraft client ready: " + resolved.clientVersionId() + ".");
 
-        int javaMajor = requiredJavaMajor(version, resolved.clientVersionId());
+        int javaMajor = plain ? manifestJavaMajor(version) : requiredJavaMajor(version, resolved.clientVersionId());
         onOutput.accept("Minecraft requires Java major version " + javaMajor + ".");
         Path javaExecutable = javaRuntimeResolver.resolve(javaMajor, onOutput, !offlineOnly);
         if (!Files.isRegularFile(javaExecutable)) {
@@ -539,7 +575,7 @@ final class MinecraftLauncher {
         Map<String, String> substitutions = new HashMap<>();
         substitutions.put("auth_player_name", account.name());
         substitutions.put("version_name", id);
-        substitutions.put("game_directory", minecraftDirectory.toAbsolutePath().normalize().toString());
+        substitutions.put("game_directory", gameDirectory.toAbsolutePath().normalize().toString());
         substitutions.put("assets_root", assetsDirectory.toAbsolutePath().normalize().toString());
         substitutions.put("assets_index_name", assetIndexId.isBlank()
                 ? version.path("assets").asText("") : assetIndexId);
@@ -559,7 +595,7 @@ final class MinecraftLauncher {
         substitutions.put("launcher_version", "1.0.0");
         substitutions.put("classpath", classpathValue);
 
-        try {
+        if (!plain) try {
             if (BundledResourcePack.supports(resolved.clientVersionId())) {
                 BundledResourcePack.ensureInstalledAndEnabled(minecraftDirectory, onOutput);
             } else {
@@ -573,7 +609,9 @@ final class MinecraftLauncher {
         onOutput.accept("Java runtime requested: " + javaMajor + "; executable: " + javaExecutable);
         command.add(javaExecutable.toString());
         boolean secureDns = false;
-        if (GameDnsAgent.supports(javaMajor)) {
+        // Not for plain instances: under the Performance pack's mods Fabric's class loader cannot see the agent's
+        // resolver provider (ServiceConfigurationError at start-up), and a plain launch should carry no VYRN extras.
+        if (!plain && GameDnsAgent.supports(javaMajor)) {
             try {
                 command.add("-javaagent:" + GameDnsAgent.ensure());
                 secureDns = true;
@@ -582,7 +620,7 @@ final class MinecraftLauncher {
                 onOutput.accept("Could not prepare the game's secure-DNS helper: " + e.getMessage());
             }
         }
-        BoostProfile.Tuning tuning = boostTuning.get();
+        BoostProfile.Tuning tuning = plain ? null : boostTuning.get();
         if (tuning != null) {
             onOutput.accept("VSMP Boost Mode: " + tuning.profile().label() + " - " + tuning.memoryGb()
                     + " GB memory (-Xms" + tuning.initialHeap() + "), " + tuning.jvmFlags().size() + " JVM flags, "
@@ -600,7 +638,7 @@ final class MinecraftLauncher {
             command.add("-Xmx" + memoryGb + "G");
             command.add("-Xms512M");
         }
-        BenchmarkStore.Request benchmark = benchmarkRequest.get();
+        BenchmarkStore.Request benchmark = plain ? null : benchmarkRequest.get();
         if (benchmark != null) {
             command.add("-Dvclient.benchmark.seconds=" + benchmark.seconds());
             command.add("-Dvclient.benchmark.label=" + benchmark.label());
@@ -608,7 +646,7 @@ final class MinecraftLauncher {
             onOutput.accept("FPS benchmark (" + benchmark.label() + "): join a world and the VYRN mod measures "
                     + benchmark.seconds() + " seconds.");
         }
-        List<String> userJvm = extraJvmArguments.get();
+        List<String> userJvm = plain ? List.of() : extraJvmArguments.get();
         if (!userJvm.isEmpty()) {
             command.addAll(userJvm);
             onOutput.accept("Extra JVM arguments from Settings: " + String.join(" ", userJvm));
@@ -629,10 +667,13 @@ final class MinecraftLauncher {
                 }
             }
         }
-        if (adminPermission.test(account)) command.add("-Dvclient.cosmetics.unlockAll=true");
-        command.addAll(skinArguments(account, offlineOnly, onOutput));
-        String backend = backendUrl.get();
-        if (backend != null && !backend.isBlank()) command.add("-Dvclient.backend=" + backend.strip());
+        if (!plain) {
+            // These properties are only read by the VYRN in-game mod.
+            if (adminPermission.test(account)) command.add("-Dvclient.cosmetics.unlockAll=true");
+            command.addAll(skinArguments(account, offlineOnly, onOutput));
+            String backend = backendUrl.get();
+            if (backend != null && !backend.isBlank()) command.add("-Dvclient.backend=" + backend.strip());
+        }
         command.addAll(arguments(version.path("arguments").path("jvm"), substitutions));
         if (!version.path("arguments").path("jvm").isArray()) {
             command.add("-Djava.library.path=" + nativesDirectory);
@@ -677,7 +718,7 @@ final class MinecraftLauncher {
         if (!serverHost.isBlank()) {
             if (version.toString().contains("quickPlayMultiplayer")) {
                 // Minecraft 1.20+ ignores --server/--port ("Completely ignored arguments"); quick play is how it joins.
-                Path quickPlayLog = minecraftDirectory.resolve("quickPlay").resolve("java").resolve("multiplayer.json");
+                Path quickPlayLog = gameDirectory.resolve("quickPlay").resolve("java").resolve("multiplayer.json");
                 Files.createDirectories(quickPlayLog.getParent());
                 command.add("--quickPlayPath");
                 command.add(quickPlayLog.toString());
@@ -704,11 +745,11 @@ final class MinecraftLauncher {
         onOutput.accept("Minecraft arguments (sensitive values redacted):");
         logCommandArguments(command.subList(mainClassIndex + 1, command.size()), onOutput);
         onOutput.accept("Launching " + selected.displayName()
-                + " with working directory " + minecraftDirectory.toAbsolutePath().normalize() + "...");
+                + " with working directory " + gameDirectory.toAbsolutePath().normalize() + "...");
         long launchStartTime = System.currentTimeMillis();
         Process process;
         try {
-            process = new ProcessBuilder(command).directory(minecraftDirectory.toFile())
+            process = new ProcessBuilder(command).directory(gameDirectory.toFile())
                     .redirectErrorStream(true).start();
         } catch (IOException e) {
             throw new IOException("Could not start Minecraft's Java process. Check the Java runtime required by "
@@ -736,7 +777,7 @@ final class MinecraftLauncher {
         outputReader.join();
         onOutput.accept(exitCode == 0 ? "Minecraft closed." : "Minecraft exited with code " + exitCode + ".");
         if (exitCode != 0) {
-            String crashReport = latestCrashReport(minecraftDirectory, onOutput, launchStartTime - 2_000);
+            String crashReport = latestCrashReport(gameDirectory, onOutput, launchStartTime - 2_000);
             throw new IOException("Minecraft exited with code " + exitCode + "."
                     + (crashReport.isBlank() ? " No crash report was found; review the captured game output."
                     : " Crash report details follow:\n" + crashReport));
@@ -956,7 +997,10 @@ final class MinecraftLauncher {
                         ensureDownload("", artifactFile, "", onOutput, true);
                     }
                     String baseUrl = library.path("url").asText(defaultRepository(library));
-                    ensureDownload(resolveMavenUrl(baseUrl, artifactPath), artifactFile, "", onOutput, false);
+                    // Fabric's profile lists a sha1 for each library; check it when it is there.
+                    String librarySha1 = library.path("sha1").asText("");
+                    ensureDownload(resolveMavenUrl(baseUrl, artifactPath), artifactFile,
+                            librarySha1.matches("[0-9a-fA-F]{40}") ? librarySha1 : "", onOutput, false);
                 }
                 classpath.add(artifactFile.toString());
                 onOutput.accept("  Library ready: " + artifactPath);
