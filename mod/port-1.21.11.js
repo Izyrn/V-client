@@ -11,7 +11,7 @@ const rules = [
   // drawing
   [/GuiGraphicsExtractor/g, "GuiGraphics"],
   [/\bg\.text\(/g, "g.drawString("],
-  [/import net\.minecraft\.client\.gui\.GuiPipeline;\n/g, ""],
+  [/import net\.minecraft\.client\.gui\.GuiPipeline;\r?\n/g, ""],
   [/GuiPipeline\.TEXTURED/g, "net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED"],
   // screens
   [/mc\.gui\.screen\(\)/g, "mc.screen"],

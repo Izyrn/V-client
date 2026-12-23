@@ -32,7 +32,7 @@ final class GameInstaller {
         void update(String step, double fraction);
     }
 
-    record Prepared(List<String> command, Path gameDir) {}
+    record Prepared(List<String> command, Path gameDir, Path userMods) {}
 
     private final Path root;
     private final Path libraries;
@@ -106,6 +106,43 @@ final class GameInstaller {
 
     static boolean vyranModSupports(String game) {
         return vyranModResource(game) != null;
+    }
+
+    /** The VYRAN mod writes this file once the game has finished loading. */
+    static final String LOADED_MARKER = ".vyran-loaded";
+
+    /**
+     * After a failed start: if the game never finished loading and the player has downloaded mods, moves them to
+     * user-mods/&lt;version&gt;/disabled so the next start works. Returns how many were moved.
+     */
+    static int disableUserModsAfterCrash(Prepared prepared) {
+        if (Files.exists(prepared.gameDir().resolve(LOADED_MARKER))) return 0;
+        int moved = 0;
+        try (var files = Files.list(prepared.userMods())) {
+            Path off = prepared.userMods().resolve("disabled");
+            for (Path jar : (Iterable<Path>) files.filter(p -> p.toString().endsWith(".jar"))::iterator) {
+                Files.createDirectories(off);
+                Files.move(jar, off.resolve(jar.getFileName()), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                moved++;
+            }
+            Files.deleteIfExists(prepared.userMods().resolve(".vyran-installed.properties"));
+        } catch (IOException ignored) {
+        }
+        return moved;
+    }
+
+    /** Deletes files the in-game browser could not delete while the game had them open (listed in .vyran-remove.txt). */
+    private static void applyRemovals(Path dir) {
+        Path list = dir.resolve(".vyran-remove.txt");
+        if (!Files.isRegularFile(list)) return;
+        try {
+            for (String name : Files.readAllLines(list)) {
+                name = name.trim();
+                if (!name.isEmpty() && !name.contains("/") && !name.contains("\\")) Files.deleteIfExists(dir.resolve(name));
+            }
+            Files.delete(list);
+        } catch (IOException ignored) {
+        }
     }
 
     /** Puts the VYRAN in-game mod in mods/ for versions it supports, and takes it out for others (Fabric would refuse to start). */
@@ -263,13 +300,19 @@ final class GameInstaller {
         }
         addArgs(command, vanilla.path("arguments").path("jvm"), vars);
         addArgs(command, fabric.path("arguments").path("jvm"), vars);
-        command.add("-Dfabric.addMods=" + boostDir);
+        // Mods the player downloads in game (VYRAN menu > Mods & Resource Packs) live per version, like the Boost mods.
+        Path userMods = root.resolve("user-mods").resolve(game);
+        Files.createDirectories(userMods);
+        applyRemovals(userMods);
+        applyRemovals(gameDir.resolve("resourcepacks"));
+        command.add("-Dfabric.addMods=" + boostDir + java.io.File.pathSeparator + userMods);
         command.add(fabric.path("mainClass").asText());
         addArgs(command, vanilla.path("arguments").path("game"), vars);
         addArgs(command, fabric.path("arguments").path("game"), vars);
         Files.createDirectories(gameDir);
         progress.update("Running", 1.0);
-        return new Prepared(command, gameDir);
+        Files.deleteIfExists(gameDir.resolve(LOADED_MARKER));
+        return new Prepared(command, gameDir, userMods);
     }
 
     /** Mojang's Java runtime for {@code component} (for example java-runtime-epsilon = Java 25), downloaded once. */

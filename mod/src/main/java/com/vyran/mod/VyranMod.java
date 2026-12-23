@@ -25,6 +25,7 @@ public final class VyranMod implements ClientModInitializer {
     private final Deque<Long> rightClicks = new ArrayDeque<>();
     private boolean leftWasDown;
     private boolean rightWasDown;
+    private boolean loadedMarked;
 
     @Override
     public void onInitializeClient() {
@@ -33,6 +34,14 @@ public final class VyranMod implements ClientModInitializer {
         menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.vyran.menu", InputConstants.KEY_RSHIFT, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            if (!loadedMarked) {
+                // Tells the launcher this start worked (it turns downloaded mods off after a start that did not).
+                loadedMarked = true;
+                try {
+                    java.nio.file.Files.writeString(FabricLoader.getInstance().getGameDir().resolve(".vyran-loaded"), "ok");
+                } catch (java.io.IOException ignored) {
+                }
+            }
             // Swap the vanilla title screen for VYRAN's (exact class only, so other mods' subclasses are left alone).
             if (mc.gui.screen() != null && mc.gui.screen().getClass() == net.minecraft.client.gui.screens.TitleScreen.class) {
                 mc.gui.setScreen(new VyranTitleScreen());
@@ -40,6 +49,7 @@ public final class VyranMod implements ClientModInitializer {
             while (menuKey.consumeClick()) {
                 if (mc.gui.screen() == null) mc.gui.setScreen(new VyranMenuScreen());
             }
+            NowPlaying.tick();
             if (VyranConfig.on("Toggle Sprint") && mc.player != null && mc.options.keyUp.isDown()
                     && !mc.player.isShiftKeyDown()) {
                 mc.player.setSprinting(true);
@@ -82,6 +92,7 @@ public final class VyranMod implements ClientModInitializer {
             key(g, font, "RMB", x + w + gap, y + 2 * (s + gap), w, s, right);
             key(g, font, "", x, y + 3 * (s + gap), 3 * s + 2 * gap, 8, mc.options.keyJump.isDown());
         }
+        NowPlaying.draw(g, font, g.guiWidth());
         Benchmark.drawOverlay(g, font);
     }
 

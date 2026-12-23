@@ -37,8 +37,10 @@ public final class VyranMenuScreen extends Screen {
             }).bounds(x + 10, y, W - 20, 20).build());
             y += 24;
         }
+        addRenderableWidget(Button.builder(Component.literal("§eMods & Resource Packs..."),
+                b -> minecraft.gui.setScreen(new ContentBrowserScreen(this))).bounds(x + 10, y + 6, W - 20, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose())
-                .bounds(x + 10, y + 6, W - 20, 20).build());
+                .bounds(x + 10, y + 30, W - 20, 20).build());
     }
 
     private static Component label(String module) {
@@ -49,7 +51,7 @@ public final class VyranMenuScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g) {
         int x = (width - W) / 2;
         int top = height / 2 - (VyranConfig.MODULES.size() * 24) / 2 - 26;
-        int bottom = top + 36 + VyranConfig.MODULES.size() * 24 + 34;
+        int bottom = top + 36 + VyranConfig.MODULES.size() * 24 + 58;
         g.fill(0, 0, width, height, 0x88000000);
         g.fill(x, top, x + W, bottom, 0xEE0A0A0A);
         g.fill(x, top, x + W, top + 3, VyranMod.ACCENT);

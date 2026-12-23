@@ -403,10 +403,14 @@ public final class Vyran extends Application implements FeatureHost {
                 }
                 int code = process.waitFor();
                 log("Minecraft closed (exit " + code + ")");
+                int disabled = code != 0 && !bench ? GameInstaller.disableUserModsAfterCrash(prepared) : 0;
+                if (disabled > 0) log("A downloaded mod stopped Minecraft from starting. Turned off " + disabled
+                        + " downloaded mod(s); they are in " + prepared.userMods().resolve("disabled"));
                 String benchText = bench && java.nio.file.Files.isRegularFile(result) ? benchSummary(java.nio.file.Files.readString(result)) : null;
                 if (benchText != null) log("FPS test: " + benchText);
                 Platform.runLater(() -> {
                     status.setText(benchText != null ? "FPS test: " + benchText
+                            : disabled > 0 ? "A downloaded mod crashed the game. It is turned off now: press Play again"
                             : code == 0 ? "Ready" : "Minecraft closed with an error, see Console");
                     if (code != 0) stage.setIconified(false);
                 });

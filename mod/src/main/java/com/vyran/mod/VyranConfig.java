@@ -18,6 +18,7 @@ public final class VyranConfig {
         MODULES.put("Coordinates", false);
         MODULES.put("Keystrokes", true);
         MODULES.put("Toggle Sprint", false);
+        MODULES.put("Now Playing", false);
     }
 
     private VyranConfig() {}
