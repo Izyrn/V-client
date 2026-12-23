@@ -117,12 +117,19 @@ final class GameInstaller {
                 Files.deleteIfExists(target);
                 return;
             }
+            byte[] jar = in.readAllBytes();
+            // A running game of this version keeps the file open; only rewrite it when it actually changed.
+            if (Files.isRegularFile(target) && java.util.Arrays.equals(jar, Files.readAllBytes(target))) return;
             Files.createDirectories(modsDir);
-            Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
+            try {
+                Files.write(target, jar);
+            } catch (IOException inUse) {
+                if (!Files.isRegularFile(target)) throw inUse; // keep the copy in use; the update lands next time
+            }
         }
     }
 
-    /** The newest release that the most Boost mods support (one Modrinth request). */
+    /** The newest release with the VYRAN mod that the most Boost mods support (one Modrinth request). */
     static String bestVersion(List<String> releases, List<String> slugs) {
         if (releases.isEmpty()) return null;
         try {
@@ -134,6 +141,7 @@ final class GameInstaller {
             for (String v : releases) { // newest first, so ties keep the newer one
                 int score = 0;
                 for (JsonNode p : projects) for (JsonNode gv : p.path("game_versions")) if (gv.asText().equals(v)) { score++; break; }
+                if (vyranModSupports(v)) score += 1000; // the VYRAN title screen, HUD and FPS test only exist there
                 if (score > bestScore) { best = v; bestScore = score; }
             }
             return best;
@@ -152,11 +160,10 @@ final class GameInstaller {
         Http.download(entry.path("url").asText(), vanillaJson, entry.path("sha1").asText());
         JsonNode vanilla = Http.JSON.readTree(Files.readString(vanillaJson));
 
-        int needJava = vanilla.path("javaVersion").path("majorVersion").asInt(21);
         String component = vanilla.path("javaVersion").path("component").asText("java-runtime-delta");
-        Path javaExe = Runtime.version().feature() == needJava
-                ? Path.of(System.getProperty("java.home"), "bin", isWindows() ? "javaw.exe" : "java")
-                : javaRuntime(component, progress);
+        // Always Mojang's runtime for the version, like the official launcher: the Java VYRAN itself ships with is
+        // trimmed down to what the launcher needs and cannot run the game.
+        Path javaExe = javaRuntime(component, progress);
 
         progress.update("Finding Fabric", 0.05);
         String loader = Http.getJson(FABRIC + game).path(0).path("loader").path("version").asText();

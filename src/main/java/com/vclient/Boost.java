@@ -156,10 +156,10 @@ final class Boost {
     }
 
     /** Asks Windows to run Java on the dedicated GPU (laptops otherwise often use the slow built-in one). */
-    static void preferDedicatedGpu(boolean on) {
+    static void preferDedicatedGpu(boolean on, Path javaExe) {
         if (!System.getProperty("os.name").toLowerCase().contains("win")) return;
         String key = "Software\\Microsoft\\DirectX\\UserGpuPreferences";
-        String javaw = Path.of(System.getProperty("java.home"), "bin", "javaw.exe").toString();
+        String javaw = javaExe.toString();
         try {
             var hkcu = com.sun.jna.platform.win32.WinReg.HKEY_CURRENT_USER;
             if (!com.sun.jna.platform.win32.Advapi32Util.registryKeyExists(hkcu, key)) {

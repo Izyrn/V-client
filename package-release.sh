@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Packages VYRAN as a portable Windows app (VYRAN.exe + its own trimmed Java) and zips it into
+# website/VYRAN-Windows.zip, which the site's Download buttons link to.
+# Needs: JDK 21 with jpackage at $JAVA_HOME (default: ~/tools/zulu21*), Maven on PATH or in ~/tools.
+# The game itself always runs on Mojang's Java runtime, downloaded by the launcher.
+set -euo pipefail
+
+REPO="$(cd "$(dirname "$0")" && pwd)"
+JAVA_HOME="${JAVA_HOME:-$(ls -d "$HOME"/tools/zulu21* | head -1)}"
+export JAVA_HOME PATH="$JAVA_HOME/bin:$(ls -d "$HOME"/tools/apache-maven-*/bin 2>/dev/null | head -1):$PATH"
+VERSION="$(grep -m1 -oE '<version>[0-9][^<]*' "$REPO/pom.xml" | cut -d'>' -f2)"
+cd "$REPO"
+
+mvn -q -o package -DskipTests
+rm -rf target/release-input target/javafx-mods target/dist
+mkdir -p target/release-input target/javafx-mods target/dist
+for jar in target/app/*.jar; do
+  case "$(basename "$jar")" in
+    javafx-*-win.jar) cp "$jar" target/javafx-mods/ ;;
+    javafx-*) ;;
+    *) cp "$jar" target/release-input/ ;;
+  esac
+done
+
+MODULES="java.base,java.desktop,java.logging,java.naming,java.net.http,java.instrument,java.management,jdk.management,jdk.unsupported,jdk.httpserver,jdk.crypto.mscapi,jdk.crypto.ec,jdk.zipfs,javafx.controls,javafx.media,javafx.web"
+jpackage --type app-image --name VYRAN --app-version "$VERSION" --vendor VYRAN \
+  --input target/release-input --main-jar VYRAN.jar --main-class com.vclient.Vyran \
+  --module-path "$(cygpath -m "$REPO/target/javafx-mods");$(cygpath -m "$JAVA_HOME/jmods")" \
+  --add-modules "$MODULES" \
+  --jlink-options "--strip-debug --no-man-pages --no-header-files" \
+  --java-options "--add-modules=javafx.controls,javafx.media,javafx.web,jdk.httpserver" \
+  --dest target/dist
+[ -f target/dist/VYRAN/VYRAN.exe ] || { echo "jpackage did not produce VYRAN.exe" >&2; exit 1; }
+
+rm -f website/VYRAN-Windows.zip
+(cd target/dist && powershell -NoProfile -Command "Compress-Archive -Path VYRAN -DestinationPath '$(cygpath -w "$REPO/website/VYRAN-Windows.zip")' -CompressionLevel Optimal")
+SIZE=$(stat -c %s website/VYRAN-Windows.zip)
+echo "Built website/VYRAN-Windows.zip ($((SIZE / 1048576)) MB), VYRAN $VERSION"
+[ "$SIZE" -lt 99000000 ] || { echo "Zip is over GitHub's 100 MB file limit" >&2; exit 1; }

@@ -279,7 +279,7 @@ public final class Vyran extends Application implements FeatureHost {
                     versions.getItems().setAll(list);
                     String pick = list.contains(settings.version()) ? settings.version() : best;
                     versions.setValue(pick);
-                    status.setText("Ready · " + best + " has the most Boost mods");
+                    status.setText("Ready · " + best + " is recommended");
                 });
             } catch (Exception e) {
                 Platform.runLater(() -> status.setText("Could not load versions: " + e.getMessage()));
@@ -310,12 +310,12 @@ public final class Vyran extends Application implements FeatureHost {
                     account = acc;
                     acc.save(HOME.resolve("account.json"));
                 }
-                Boost.preferDedicatedGpu(settings.dedicatedGpu());
                 GameInstaller.Prepared prepared = new GameInstaller(HOME).prepare(version, acc, settings,
                         (step, f) -> Platform.runLater(() -> { status.setText(step); progress.setProgress(f); }),
                         this::log);
                 log("Launching Minecraft " + version + " with " + settings.memoryGb() + " GB" + (bench ? " (FPS test)" : ""));
                 List<String> command = new ArrayList<>(prepared.command());
+                Boost.preferDedicatedGpu(settings.dedicatedGpu(), Path.of(command.get(0)));
                 Path result = prepared.gameDir().resolve("vyran-benchmark.txt");
                 if (bench) {
                     command.add(1, "-Dvyran.bench=60");

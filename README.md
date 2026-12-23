@@ -3,7 +3,7 @@
 A fast Minecraft launcher: Fabric plus 12 performance mods, set up for you.
 
 - **Launcher** (`src/`): JavaFX app. It has Play, Boost, Browser and Console tabs, Microsoft or offline sign-in, and downloads Mojang's own Java for each version.
-- **In-game mod** (`mod/`): HUD (FPS, CPS, keystrokes, coordinates), a Right Shift menu, toggle sprint, and the FPS benchmark.
+- **In-game mod** (`mod/`, for 26.4 and 1.21.11): VYRAN title screen, HUD (FPS, CPS, keystrokes, coordinates), a Right Shift menu, toggle sprint, and the FPS benchmark.
 - **Website** (`website/`): deployed to GitHub Pages by `.github/workflows/pages.yml`.
 
 ## Build
@@ -13,8 +13,11 @@ A fast Minecraft launcher: Fabric plus 12 performance mods, set up for you.
 mvn package            # target/VYRAN.jar
 mvn javafx:run         # run it
 
-# in-game mod (needs 26.4 launched once from VYRAN, for the game jar and Java 25)
-./mod/build-mod.sh     # builds it and copies it into src/main/resources/com/vclient/
+# in-game mod, 26.4 + 1.21.11 (needs 26.4 launched once from VYRAN, for the game jar and Java 25)
+./mod/build-mod.sh     # builds both and copies them into src/main/resources/com/vclient/
+
+# portable Windows app for the website (VYRAN.exe + its own Java)
+./package-release.sh   # writes website/VYRAN-Windows.zip
 ```
 
 ## FPS benchmark
