@@ -154,10 +154,10 @@ final class BrowserPage {
         progress.setMaxWidth(Double.MAX_VALUE);
         progress.setPrefHeight(3);
         progress.setMinHeight(3);
-        progress.setStyle("-fx-accent: " + ModsUi.ACCENT + "; -fx-control-inner-background: transparent;"
+        progress.setStyle("-fx-accent: " + Theme.ACCENT + "; -fx-control-inner-background: transparent;"
                 + " -fx-box-border: transparent;");
         progress.setVisible(false);
-        status.setStyle("-fx-text-fill: " + ModsUi.MUTED + "; -fx-font-size: 11px;");
+        status.setStyle("-fx-text-fill: " + Theme.MUTED + "; -fx-font-size: 11px;");
 
         content.setStyle("-fx-background-color: #ffffff; -fx-background-radius: 10;");
         content.setMinSize(0, 0);
@@ -185,8 +185,8 @@ final class BrowserPage {
         try {
             installProxy(DohProxy.shared().port());
         } catch (IOException e) {
-            return new VBox(ModsUi.warningBox("Secure DNS is unavailable",
-                    "The browser could not start its DNS-over-HTTPS proxy: " + e.getMessage(), null));
+            return new VBox(new javafx.scene.control.Label("Secure DNS is unavailable. "
+                    + "The browser could not start its DNS-over-HTTPS proxy: " + e.getMessage()));
         }
         boolean first = shared == null;
         if (first) shared = new BrowserPage();

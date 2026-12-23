@@ -7,3 +7,11 @@
 /Release/runtimes/
 cloudflare/node_modules/
 cloudflare/.wrangler/
+
+.playwright-mcp/
+mod/build/
+hs_err_pid*.log
+
+mod/v1_21_11/build/
+mod/v1_21_11/.gradle/
+mod/v1_21_11/src/main/java/

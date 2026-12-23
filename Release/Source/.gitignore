@@ -1,9 +1,0 @@
-/target/
-/.idea/
-*.iml
-.DS_Store
-/mod/.work/
-/Release/runtime/
-/Release/runtimes/
-cloudflare/node_modules/
-cloudflare/.wrangler/

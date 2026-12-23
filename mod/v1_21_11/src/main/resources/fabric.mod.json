@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "vyran",
+  "version": "1.0.0",
+  "name": "VYRAN",
+  "description": "VYRAN in-game: HUD, Right Shift menu and the FPS benchmark.",
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "entrypoints": { "client": ["com.vyran.mod.VyranMod"] },
+  "depends": { "fabricloader": ">=0.16", "fabric-api": "*", "minecraft": "~1.21.11" }
+}

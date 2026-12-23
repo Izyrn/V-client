@@ -1,0 +1,632 @@
+package com.vclient;
+
+import javafx.application.Application;
+import javafx.application.Platform;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.ContextMenu;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.Label;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.ProgressBar;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Slider;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.ClipboardContent;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.text.Font;
+import javafx.stage.Stage;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** The VYRAN launcher window. */
+public final class Vyran extends Application implements FeatureHost {
+    static final String VERSION = "2.0.0";
+    static final Path HOME = Path.of(System.getProperty("vyran.dataDir",
+            Path.of(System.getenv().getOrDefault("APPDATA", System.getProperty("user.home")), "VYRAN").toString()));
+
+    private final ExecutorService executor = Executors.newCachedThreadPool(r -> {
+        Thread t = new Thread(r, "vyran-worker");
+        t.setDaemon(true);
+        return t;
+    });
+    private final Map<String, Button> nav = new LinkedHashMap<>();
+    private final StackPane content = new StackPane();
+    private final TextArea console = new TextArea();
+    private final Button accountButton = new Button();
+    private Stage stage;
+    private Settings settings;
+    private Account account;
+    private String currentPage = "Play";
+
+    // Play page state that survives page switches.
+    private final ComboBox<String> versions = new ComboBox<>();
+    private final Button play = new Button("PLAY");
+    private final ProgressBar progress = new ProgressBar(0);
+    private final Label status = new Label("Ready");
+    private volatile boolean running;
+
+    public static void main(String[] args) {
+        launch(args);
+    }
+
+    @Override
+    public void start(Stage stage) {
+        this.stage = stage;
+        settings = Settings.load(HOME.resolve("settings.json"));
+        account = Account.load(HOME.resolve("account.json"));
+        Font.loadFont(Vyran.class.getResourceAsStream("Silkscreen-Bold.ttf"), 20);
+        Font.loadFont(Vyran.class.getResourceAsStream("Silkscreen-Regular.ttf"), 20);
+
+        console.setEditable(false);
+        console.getStyleClass().add("console");
+        console.setWrapText(true);
+
+        BorderPane root = new BorderPane(content);
+        root.setTop(topBar());
+        root.setBottom(footer());
+        Scene scene = new Scene(root, 1180, 740);
+        scene.getStylesheets().add(Vyran.class.getResource("vyran.css").toExternalForm());
+        stage.setScene(scene);
+        stage.setTitle("VYRAN");
+        stage.setMinWidth(960);
+        stage.setMinHeight(620);
+        var icon = Vyran.class.getResourceAsStream("vyran.png");
+        if (icon != null) stage.getIcons().add(new javafx.scene.image.Image(icon));
+        stage.show();
+        show("Play");
+        refreshAccount();
+        loadVersions();
+        String shots = System.getProperty("vyran.screenshots");
+        if (shots != null) screenshots(Path.of(shots));
+    }
+
+    /** QA helper: -Dvyran.screenshots=DIR saves a PNG of each page, then quits. */
+    private void screenshots(Path dir) {
+        List<String> pages = List.of("Play", "Boost", "Console");
+        javafx.animation.PauseTransition first = new javafx.animation.PauseTransition(javafx.util.Duration.seconds(5));
+        first.setOnFinished(e -> {
+            try {
+                java.nio.file.Files.createDirectories(dir);
+                for (String page : pages) {
+                    show(page);
+                    stage.getScene().getRoot().applyCss();
+                    stage.getScene().getRoot().layout();
+                    javafx.scene.image.WritableImage img = stage.getScene().snapshot(null);
+                    int w = (int) img.getWidth(), h = (int) img.getHeight();
+                    java.awt.image.BufferedImage out = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+                    var reader = img.getPixelReader();
+                    for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) out.setRGB(x, y, reader.getArgb(x, y));
+                    javax.imageio.ImageIO.write(out, "png", dir.resolve(page.toLowerCase() + ".png").toFile());
+                }
+            } catch (Exception ex) {
+                ex.printStackTrace();
+            }
+            Platform.exit();
+        });
+        first.play();
+    }
+
+    @Override
+    public void stop() {
+        executor.shutdownNow();
+        try {
+            VpnManager.disconnect();
+        } catch (RuntimeException ignored) {
+        }
+    }
+
+    // ---------------------------------------------------------------- layout
+
+    private Node topBar() {
+        Region mark = new Region();
+        mark.getStyleClass().add("logo-mark");
+        Label logo = new Label("VYRAN");
+        logo.getStyleClass().add("logo");
+        HBox brand = new HBox(10, mark, logo);
+        brand.setAlignment(Pos.CENTER_LEFT);
+        brand.setOnMouseClicked(e -> show("Play"));
+        brand.setStyle("-fx-cursor: hand;");
+
+        HBox links = new HBox(2);
+        links.setAlignment(Pos.CENTER);
+        for (String name : List.of("Play", "Boost", "Browser", "Console")) {
+            Button b = new Button(name);
+            b.getStyleClass().add("nav");
+            b.setOnAction(e -> show(name));
+            nav.put(name, b);
+            links.getChildren().add(b);
+        }
+        accountButton.getStyleClass().add("cta");
+        accountButton.setOnAction(e -> accountMenu());
+
+        Region l = new Region(), r = new Region();
+        HBox.setHgrow(l, Priority.ALWAYS);
+        HBox.setHgrow(r, Priority.ALWAYS);
+        HBox bar = new HBox(brand, l, links, r, accountButton);
+        bar.getStyleClass().add("topbar");
+        return bar;
+    }
+
+    private Node footer() {
+        Label left = new Label("VYRAN " + VERSION + "  ·  Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.");
+        HBox box = new HBox(left);
+        box.getStyleClass().add("footer");
+        return box;
+    }
+
+    private void show(String page) {
+        currentPage = page;
+        nav.forEach((name, b) -> {
+            b.getStyleClass().remove("active");
+            if (name.equals(page)) b.getStyleClass().add("active");
+        });
+        Node node = switch (page) {
+            case "Boost" -> scroll(boostPage());
+            case "Browser" -> BrowserPage.build(this);
+            case "Console" -> consolePage();
+            default -> playPage();
+        };
+        content.getChildren().setAll(node);
+    }
+
+    private static ScrollPane scroll(Node node) {
+        ScrollPane pane = new ScrollPane(node);
+        pane.setFitToWidth(true);
+        pane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        return pane;
+    }
+
+    // ---------------------------------------------------------------- Play
+
+    private Node playPage() {
+        Label line1 = new Label("UNCAP");
+        line1.getStyleClass().add("headline");
+        Label line2 = new Label("YOUR FRAMES.");
+        line2.getStyleClass().addAll("headline", "accent");
+        Label lead = new Label("Fabric with Sodium, Lithium and ten more speed mods, set up for you. "
+                + "V-Sync off, the right GPU, tuned Java flags. Pick a version and play.");
+        lead.getStyleClass().add("lead");
+        lead.setMaxWidth(560);
+        lead.setWrapText(true);
+        lead.setMinHeight(Region.USE_PREF_SIZE);
+
+        versions.setPrefWidth(180);
+        versions.setOnAction(e -> {
+            String v = versions.getValue();
+            if (v != null && !v.equals(settings.version())) {
+                settings = settings.withVersion(v);
+                saveSettings();
+            }
+        });
+        play.getStyleClass().setAll("button", "cta", "big");
+        play.setOnAction(e -> launch(false));
+        play.setDisable(running);
+        Button boost = new Button("Boost settings");
+        boost.getStyleClass().add("ghost");
+        boost.setOnAction(e -> show("Boost"));
+        Button test = new Button("FPS test");
+        test.getStyleClass().add("ghost");
+        test.setOnAction(e -> launch(true));
+        test.disableProperty().bind(play.disableProperty());
+        HBox actions = new HBox(14, versions, play, boost, test);
+        actions.setAlignment(Pos.CENTER_LEFT);
+
+        progress.setMaxWidth(560);
+        progress.setPrefHeight(6);
+        status.getStyleClass().add("muted");
+
+        VBox text = new VBox(0, line1, line2);
+        VBox hero = new VBox(22, text, lead, actions, new VBox(8, progress, status));
+        hero.getStyleClass().add("hero");
+        VBox.setVgrow(hero, Priority.ALWAYS);
+
+        HBox tiles = new HBox(12,
+                tile("ON BY DEFAULT", Boost.MODS.size() + " BOOST\nMODS"),
+                tile("NO FRAME CAP", "V-SYNC\nOFF"),
+                tile("LAPTOPS TOO", "DEDICATED\nGPU"),
+                tile("FROM .MINECRAFT", "FAST\nINSTALLS"));
+        tiles.setPadding(new Insets(0, 48, 32, 48));
+        tiles.getChildren().forEach(t -> HBox.setHgrow(t, Priority.ALWAYS));
+
+        VBox page = new VBox(hero, tiles);
+        page.setStyle("-fx-background-color: linear-gradient(to bottom, #1A1206, #0A0A0A);");
+        return page;
+    }
+
+    private static Node tile(String top, String big) {
+        Label a = new Label(top);
+        a.getStyleClass().add("tile-top");
+        Label b = new Label(big);
+        b.getStyleClass().add("tile-big");
+        VBox tile = new VBox(a, b);
+        tile.getStyleClass().add("tile");
+        tile.setMaxWidth(Double.MAX_VALUE);
+        tile.setPrefHeight(130);
+        return tile;
+    }
+
+    private void loadVersions() {
+        status.setText("Loading versions...");
+        executor.execute(() -> {
+            try {
+                List<String> list = GameInstaller.releases();
+                String best = GameInstaller.bestVersion(list, settings.enabledMods());
+                Platform.runLater(() -> {
+                    versions.getItems().setAll(list);
+                    String pick = list.contains(settings.version()) ? settings.version() : best;
+                    versions.setValue(pick);
+                    status.setText("Ready · " + best + " has the most Boost mods");
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> status.setText("Could not load versions: " + e.getMessage()));
+                log("Versions: " + e);
+            }
+        });
+    }
+
+    /** Starts the game; with {@code bench}, the VYRAN mod runs its 60-second FPS test and the game closes itself. */
+    private void launch(boolean bench) {
+        String version = versions.getValue();
+        if (version == null) return;
+        if (bench && !GameInstaller.vyranModSupports(version)) {
+            status.setText("The FPS test needs the VYRAN mod: pick 26.4 or 1.21.11.");
+            return;
+        }
+        if (account == null) {
+            accountMenu();
+            if (account == null) return;
+        }
+        running = true;
+        play.setDisable(true);
+        progress.setProgress(0);
+        executor.execute(() -> {
+            try {
+                Account acc = account.refreshed();
+                if (acc != account) {
+                    account = acc;
+                    acc.save(HOME.resolve("account.json"));
+                }
+                Boost.preferDedicatedGpu(settings.dedicatedGpu());
+                GameInstaller.Prepared prepared = new GameInstaller(HOME).prepare(version, acc, settings,
+                        (step, f) -> Platform.runLater(() -> { status.setText(step); progress.setProgress(f); }),
+                        this::log);
+                log("Launching Minecraft " + version + " with " + settings.memoryGb() + " GB" + (bench ? " (FPS test)" : ""));
+                List<String> command = new ArrayList<>(prepared.command());
+                Path result = prepared.gameDir().resolve("vyran-benchmark.txt");
+                if (bench) {
+                    command.add(1, "-Dvyran.bench=60");
+                    java.nio.file.Files.deleteIfExists(result);
+                }
+                Process process = new ProcessBuilder(command).directory(prepared.gameDir().toFile())
+                        .redirectErrorStream(true).start();
+                Platform.runLater(() -> {
+                    status.setText(bench ? "FPS test running: hands off for about 2 minutes" : "Minecraft is running");
+                    if (!bench) stage.setIconified(true);
+                });
+                try (BufferedReader out = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+                    for (String line; (line = out.readLine()) != null; ) log(line);
+                }
+                int code = process.waitFor();
+                log("Minecraft closed (exit " + code + ")");
+                String benchText = bench && java.nio.file.Files.isRegularFile(result) ? benchSummary(java.nio.file.Files.readString(result)) : null;
+                if (benchText != null) log("FPS test: " + benchText);
+                Platform.runLater(() -> {
+                    status.setText(benchText != null ? "FPS test: " + benchText
+                            : code == 0 ? "Ready" : "Minecraft closed with an error, see Console");
+                    if (code != 0) stage.setIconified(false);
+                });
+            } catch (Exception e) {
+                log("Launch failed: " + e);
+                Platform.runLater(() -> {
+                    status.setText("Launch failed: " + e.getMessage());
+                    progress.setProgress(0);
+                });
+            } finally {
+                running = false;
+                Platform.runLater(() -> play.setDisable(false));
+            }
+        });
+    }
+
+    /** "avg=743 min=500 low5=590 ..." becomes "743 FPS average, 590 in the worst 5%". */
+    static String benchSummary(String raw) {
+        Map<String, String> v = new LinkedHashMap<>();
+        for (String part : raw.trim().split("\\s+")) {
+            int i = part.indexOf("=");
+            if (i > 0) v.put(part.substring(0, i), part.substring(i + 1));
+        }
+        return v.getOrDefault("avg", "?") + " FPS average, " + v.getOrDefault("low5", "?") + " in the worst 5%";
+    }
+
+    // ---------------------------------------------------------------- Boost
+
+    private Node boostPage() {
+        Label title = new Label("BOOST");
+        title.getStyleClass().add("h2");
+        Label lead = new Label("Everything here is on by default. Changes apply the next time you press Play.");
+        lead.getStyleClass().add("muted");
+
+        VBox rows = new VBox();
+        List<String> enabled = new ArrayList<>(settings.enabledMods());
+        int i = 1;
+        for (Boost.Mod mod : Boost.MODS) {
+            CheckBox box = new CheckBox();
+            box.setSelected(enabled.contains(mod.slug()));
+            box.setOnAction(e -> {
+                if (box.isSelected()) { if (!enabled.contains(mod.slug())) enabled.add(mod.slug()); }
+                else enabled.remove(mod.slug());
+                settings = settings.withMods(enabled);
+                saveSettings();
+            });
+            rows.getChildren().add(row(i++, mod.label(), mod.about(), box));
+        }
+
+        CheckBox uncap = new CheckBox();
+        uncap.setSelected(settings.uncapFps());
+        uncap.setOnAction(e -> { settings = settings.withUncap(uncap.isSelected()); saveSettings(); });
+        rows.getChildren().add(row(i++, "Uncapped FPS", "Turns V-Sync off and the frame limit to Unlimited each launch.", uncap));
+
+        CheckBox gpu = new CheckBox();
+        gpu.setSelected(settings.dedicatedGpu());
+        gpu.setOnAction(e -> { settings = settings.withGpu(gpu.isSelected()); saveSettings(); });
+        rows.getChildren().add(row(i++, "Dedicated GPU", "Tells Windows to run the game on your graphics card, not the built-in chip.", gpu));
+
+        int maxGb = Math.max(4, (int) (((com.sun.management.OperatingSystemMXBean) java.lang.management.ManagementFactory
+                .getOperatingSystemMXBean()).getTotalMemorySize() >> 30) - 2);
+        Slider memory = new Slider(2, Math.min(16, maxGb), Math.min(settings.memoryGb(), Math.min(16, maxGb)));
+        memory.setMajorTickUnit(1);
+        memory.setMinorTickCount(0);
+        memory.setSnapToTicks(true);
+        memory.setPrefWidth(260);
+        Label memLabel = new Label(settings.memoryGb() + " GB");
+        memLabel.setMinWidth(50);
+        memory.valueProperty().addListener((o, a, b) -> memLabel.setText(b.intValue() + " GB"));
+        memory.valueChangingProperty().addListener((o, a, changing) -> {
+            if (!changing) { settings = settings.withMemory((int) memory.getValue()); saveSettings(); }
+        });
+        memory.setOnMouseReleased(e -> { settings = settings.withMemory((int) memory.getValue()); saveSettings(); });
+        rows.getChildren().add(row(i, "Memory", "More is not faster. 4-6 GB is right for almost everyone.",
+                new HBox(10, memory, memLabel)));
+
+        VBox page = new VBox(title, lead, rows);
+        page.getStyleClass().add("page");
+        return page;
+    }
+
+    private static Node row(int n, String title, String about, Node control) {
+        Label num = new Label(String.format("%02d", n));
+        num.getStyleClass().add("row-num");
+        Label t = new Label(title);
+        t.getStyleClass().add("row-title");
+        Label a = new Label(about);
+        a.getStyleClass().add("row-about");
+        a.setWrapText(true);
+        VBox text = new VBox(4, t, a);
+        HBox.setHgrow(text, Priority.ALWAYS);
+        HBox row = new HBox(num, text, control);
+        row.getStyleClass().add("row");
+        return row;
+    }
+
+    // ---------------------------------------------------------------- Console
+
+    private Node consolePage() {
+        Label title = new Label("CONSOLE");
+        title.getStyleClass().add("h2");
+        Button folder = new Button("Open game folder");
+        folder.getStyleClass().add("ghost");
+        folder.setOnAction(e -> executor.execute(() -> {
+            try {
+                java.nio.file.Files.createDirectories(HOME.resolve("game"));
+                java.awt.Desktop.getDesktop().open(HOME.resolve("game").toFile());
+            } catch (Exception ex) {
+                log("Could not open folder: " + ex.getMessage());
+            }
+        }));
+        Button copy = new Button("Copy log");
+        copy.getStyleClass().add("ghost");
+        copy.setOnAction(e -> {
+            ClipboardContent c = new ClipboardContent();
+            c.putString(console.getText());
+            Clipboard.getSystemClipboard().setContent(c);
+        });
+        HBox buttons = new HBox(10, folder, copy);
+        VBox.setVgrow(console, Priority.ALWAYS);
+        VBox page = new VBox(title, buttons, console);
+        page.getStyleClass().add("page");
+        return page;
+    }
+
+    // ---------------------------------------------------------------- account
+
+    private void refreshAccount() {
+        accountButton.setText(account == null ? "Sign in" : account.label());
+    }
+
+    private void accountMenu() {
+        if (account != null) {
+            MenuItem out = new MenuItem("Sign out");
+            out.setOnAction(e -> {
+                account = null;
+                try {
+                    java.nio.file.Files.deleteIfExists(HOME.resolve("account.json"));
+                } catch (java.io.IOException ignored) {
+                }
+                refreshAccount();
+            });
+            new ContextMenu(out).show(accountButton, javafx.geometry.Side.BOTTOM, 0, 4);
+            return;
+        }
+        ButtonType microsoft = new ButtonType("Sign in with Microsoft");
+        ButtonType ely = new ButtonType("Sign in with Ely.by");
+        ButtonType offline = new ButtonType("Play offline");
+        TextField name = new TextField();
+        name.setPromptText("Offline name");
+        Label info = new Label("Microsoft: official servers.  Ely.by: Ely.by servers and skins.\nOffline: singleplayer and offline servers (type a name below).");
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.initOwner(stage);
+        dialog.setTitle("VYRAN");
+        dialog.getDialogPane().getStylesheets().add(Vyran.class.getResource("vyran.css").toExternalForm());
+        dialog.getDialogPane().setContent(new VBox(12, info, name));
+        dialog.getDialogPane().getButtonTypes().addAll(microsoft, ely, offline, ButtonType.CANCEL);
+        ButtonType pick = dialog.showAndWait().orElse(ButtonType.CANCEL);
+        if (pick == offline) {
+            String n = name.getText().trim();
+            if (!n.matches("[A-Za-z0-9_]{3,16}")) {
+                alert("Offline names are 3 to 16 letters, numbers or _.");
+                return;
+            }
+            setAccount(Account.offline(n));
+        } else if (pick == microsoft) {
+            microsoftSignIn();
+        } else if (pick == ely) {
+            elyBySignIn();
+        }
+    }
+
+    private void elyBySignIn() {
+        TextField user = new TextField();
+        user.setPromptText("Ely.by username or e-mail");
+        javafx.scene.control.PasswordField pass = new javafx.scene.control.PasswordField();
+        pass.setPromptText("Password (two-factor: password:123456)");
+        Label error = new Label();
+        error.setStyle("-fx-text-fill: #ff8a80;");
+        error.setWrapText(true);
+        error.setMaxWidth(380);
+        ButtonType signIn = new ButtonType("Sign in");
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.initOwner(stage);
+        dialog.setTitle("Sign in with Ely.by");
+        dialog.getDialogPane().getStylesheets().add(Vyran.class.getResource("vyran.css").toExternalForm());
+        dialog.getDialogPane().setContent(new VBox(10, new Label("Sign in with your ely.by account."), user, pass, error));
+        dialog.getDialogPane().getButtonTypes().addAll(signIn, ButtonType.CANCEL);
+        Button button = (Button) dialog.getDialogPane().lookupButton(signIn);
+        // Keep the dialog open while signing in, and on a wrong password.
+        button.addEventFilter(javafx.event.ActionEvent.ACTION, e -> {
+            e.consume();
+            button.setDisable(true);
+            error.setText("Signing in...");
+            String u = user.getText(), p = pass.getText();
+            executor.execute(() -> {
+                try {
+                    Account acc = Account.elyBy(u, p);
+                    Platform.runLater(() -> {
+                        setAccount(acc);
+                        dialog.close();
+                    });
+                } catch (Exception ex) {
+                    Platform.runLater(() -> {
+                        error.setText(ex.getMessage());
+                        button.setDisable(false);
+                    });
+                }
+            });
+        });
+        Platform.runLater(user::requestFocus);
+        dialog.showAndWait();
+    }
+
+    private void microsoftSignIn() {
+        Label code = new Label("...");
+        code.getStyleClass().add("code");
+        Label hint = new Label("Opening microsoft.com/devicelogin. Enter this code there (it is already copied):");
+        Dialog<Void> wait = new Dialog<>();
+        wait.initOwner(stage);
+        wait.setTitle("Sign in with Microsoft");
+        wait.getDialogPane().getStylesheets().add(Vyran.class.getResource("vyran.css").toExternalForm());
+        wait.getDialogPane().setContent(new VBox(14, hint, code));
+        wait.getDialogPane().getButtonTypes().add(ButtonType.CANCEL);
+        var task = executor.submit(() -> {
+            try {
+                Account acc = Account.signIn(dc -> Platform.runLater(() -> {
+                    code.setText(dc.code());
+                    ClipboardContent c = new ClipboardContent();
+                    c.putString(dc.code());
+                    Clipboard.getSystemClipboard().setContent(c);
+                    getHostServices().showDocument(dc.url());
+                }));
+                Platform.runLater(() -> {
+                    setAccount(acc);
+                    wait.close();
+                });
+            } catch (InterruptedException ignored) {
+                // cancelled
+            } catch (Exception e) {
+                Platform.runLater(() -> {
+                    wait.close();
+                    alert("Sign-in failed: " + e.getMessage());
+                });
+            }
+            return null;
+        });
+        wait.showAndWait();
+        task.cancel(true);
+    }
+
+    private void setAccount(Account acc) {
+        account = acc;
+        try {
+            acc.save(HOME.resolve("account.json"));
+        } catch (java.io.IOException e) {
+            log("Could not save account: " + e.getMessage());
+        }
+        refreshAccount();
+    }
+
+    private void alert(String text) {
+        Alert a = new Alert(Alert.AlertType.WARNING, text, ButtonType.OK);
+        a.initOwner(stage);
+        a.setHeaderText(null);
+        a.getDialogPane().getStylesheets().add(Vyran.class.getResource("vyran.css").toExternalForm());
+        a.showAndWait();
+    }
+
+    private void saveSettings() {
+        try {
+            settings.save(HOME.resolve("settings.json"));
+        } catch (java.io.IOException e) {
+            log("Could not save settings: " + e.getMessage());
+        }
+    }
+
+    // ---------------------------------------------------------------- FeatureHost
+
+    @Override public Stage stage() { return stage; }
+
+    @Override public ExecutorService executor() { return executor; }
+
+    @Override public void log(String line) {
+        Platform.runLater(() -> {
+            console.appendText(line + "\n");
+            if (console.getLength() > 400_000) console.deleteText(0, console.getLength() - 300_000);
+        });
+    }
+
+    @Override public void themeChanged() {
+        if (!currentPage.equals("Browser")) show(currentPage);
+    }
+}
