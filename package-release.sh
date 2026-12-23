@@ -37,3 +37,19 @@ rm -f website/VYRAN-Windows.zip
 SIZE=$(stat -c %s website/VYRAN-Windows.zip)
 echo "Built website/VYRAN-Windows.zip ($((SIZE / 1048576)) MB), VYRAN $VERSION"
 [ "$SIZE" -lt 99000000 ] || { echo "Zip is over GitHub's 100 MB file limit" >&2; exit 1; }
+
+# The self-update feed VYRAN 2.0.1+ reads on startup (old VYRN launchers read update.json, which this leaves alone).
+# Release notes: NOTES="..." ./package-release.sh
+SHA=$(sha256sum website/VYRAN-Windows.zip | cut -d' ' -f1)
+NOTES_JSON=$(node -e 'process.stdout.write(JSON.stringify(process.argv[1]))' "${NOTES:-VYRAN $VERSION}")
+cat > website/vyran-update.json <<JSON
+{
+  "version": "$VERSION",
+  "url": "VYRAN-Windows.zip",
+  "sha256": "$SHA",
+  "size": $SIZE,
+  "notes": $NOTES_JSON,
+  "publishedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+}
+JSON
+echo "Wrote website/vyran-update.json for $VERSION"

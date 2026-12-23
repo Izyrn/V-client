@@ -44,7 +44,9 @@ import java.util.concurrent.Executors;
 
 /** The VYRAN launcher window. */
 public final class Vyran extends Application implements FeatureHost {
-    static final String VERSION = "2.0.0";
+    /** From the jar manifest (pom version); "dev" when running from source. -Dvyran.fakeVersion overrides it for testing updates. */
+    static final String VERSION = System.getProperty("vyran.fakeVersion",
+            java.util.Objects.requireNonNullElse(Vyran.class.getPackage().getImplementationVersion(), "dev"));
     static final Path HOME = Path.of(System.getProperty("vyran.dataDir",
             Path.of(System.getenv().getOrDefault("APPDATA", System.getProperty("user.home")), "VYRAN").toString()));
 
@@ -57,6 +59,7 @@ public final class Vyran extends Application implements FeatureHost {
     private final StackPane content = new StackPane();
     private final TextArea console = new TextArea();
     private final Button accountButton = new Button();
+    private final Button updateButton = new Button();
     private Stage stage;
     private Settings settings;
     private Account account;
@@ -102,6 +105,71 @@ public final class Vyran extends Application implements FeatureHost {
         loadVersions();
         String shots = System.getProperty("vyran.screenshots");
         if (shots != null) screenshots(Path.of(shots));
+        else checkForUpdate();
+    }
+
+    // ---------------------------------------------------------------- self-update
+
+    private void checkForUpdate() {
+        executor.execute(() -> {
+            try {
+                Updater.Release release = Updater.check();
+                if (release == null) {
+                    log("VYRAN " + VERSION + " is up to date");
+                    return;
+                }
+                log("VYRAN " + release.version() + " is available (you have " + VERSION + ")");
+                Platform.runLater(() -> offerUpdate(release));
+            } catch (Exception e) {
+                log("Update check failed: " + e.getMessage());
+            }
+        });
+    }
+
+    private void offerUpdate(Updater.Release release) {
+        updateButton.setText("Update to " + release.version());
+        updateButton.setVisible(true);
+        updateButton.setManaged(true);
+        updateButton.setOnAction(e -> installUpdate(release));
+        // Test hook: -Dvyran.autoUpdate=MARKER installs at once, a single time (the marker file stops a loop).
+        String marker = System.getProperty("vyran.autoUpdate");
+        if (marker != null && !java.nio.file.Files.exists(Path.of(marker))) {
+            try {
+                java.nio.file.Files.writeString(Path.of(marker), release.version());
+            } catch (java.io.IOException ignored) {
+            }
+            installUpdate(release);
+        }
+    }
+
+    private void installUpdate(Updater.Release release) {
+        if (running) {
+            alert("Close Minecraft first, then update.");
+            return;
+        }
+        if (Updater.appDir() == null) {
+            alert("VYRAN " + release.version() + " is out. You are running VYRAN from source, so download it from the website.");
+            return;
+        }
+        updateButton.setDisable(true);
+        updateButton.setText("Updating...");
+        executor.execute(() -> {
+            try {
+                Updater.install(release, f -> Platform.runLater(() -> updateButton.setText("Updating " + Math.round(f * 100) + "%")));
+                log("Update ready, restarting VYRAN");
+                Platform.runLater(() -> {
+                    Platform.exit();
+                    System.exit(0);
+                });
+            } catch (Exception ex) {
+                log("Update failed: " + ex);
+                Platform.runLater(() -> {
+                    updateButton.setDisable(false);
+                    updateButton.setText("Update to " + release.version());
+                    alert("The update failed: " + ex.getMessage());
+                });
+            }
+        });
     }
 
     /** QA helper: -Dvyran.screenshots=DIR saves a PNG of each page, then quits. */
@@ -166,7 +234,10 @@ public final class Vyran extends Application implements FeatureHost {
         Region l = new Region(), r = new Region();
         HBox.setHgrow(l, Priority.ALWAYS);
         HBox.setHgrow(r, Priority.ALWAYS);
-        HBox bar = new HBox(brand, l, links, r, accountButton);
+        updateButton.getStyleClass().add("cta");
+        updateButton.setVisible(false);
+        updateButton.setManaged(false);
+        HBox bar = new HBox(10, brand, l, links, r, updateButton, accountButton);
         bar.getStyleClass().add("topbar");
         return bar;
     }
