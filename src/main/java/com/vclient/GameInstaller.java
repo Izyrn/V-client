@@ -198,9 +198,16 @@ final class GameInstaller {
         JsonNode vanilla = Http.JSON.readTree(Files.readString(vanillaJson));
 
         String component = vanilla.path("javaVersion").path("component").asText("java-runtime-delta");
-        // Always Mojang's runtime for the version, like the official launcher: the Java VYRAN itself ships with is
-        // trimmed down to what the launcher needs and cannot run the game.
-        Path javaExe = javaRuntime(component, progress);
+        // Azul Zulu for the version's Java (the Java VYRAN itself ships with is trimmed down to what the launcher needs
+        // and cannot run the game). Mojang's runtime stays as the fallback when Azul cannot be reached.
+        int major = vanilla.path("javaVersion").path("majorVersion").asInt(8);
+        Path javaExe;
+        try {
+            javaExe = zuluRuntime(major, progress, log);
+        } catch (IOException e) {
+            log.accept("Zulu Java " + major + " unavailable, using Mojang's runtime");
+            javaExe = javaRuntime(component, progress);
+        }
 
         progress.update("Finding Fabric", 0.05);
         String loader = Http.getJson(FABRIC + game).path(0).path("loader").path("version").asText();
@@ -313,6 +320,133 @@ final class GameInstaller {
         progress.update("Running", 1.0);
         Files.deleteIfExists(gameDir.resolve(LOADED_MARKER));
         return new Prepared(command, gameDir, userMods);
+    }
+
+    /** Azul Zulu JRE for Java {@code major}, downloaded once from Azul's metadata API and checked by SHA-256. */
+    private Path zuluRuntime(int major, Progress progress, Consumer<String> log) throws IOException, InterruptedException {
+        Path home = root.resolve("runtimes").resolve("zulu-" + major);
+        String exeName = isWindows() ? "javaw.exe" : "java";
+        Path done = home.resolve(".vyran-complete");
+        if (Files.isRegularFile(done)) {
+            Path exe = findJava(home, exeName);
+            if (exe != null) {
+                verifyRuntimeIntegrity(exe, done);
+                return exe;
+            }
+        }
+        if (osName().equals("linux")) throw new IOException("no zip build for Linux");
+        boolean arm = System.getProperty("os.arch").contains("aarch64");
+        progress.update("Downloading Zulu Java " + major, 0.06);
+        String query = "https://api.azul.com/metadata/v1/zulu/packages/?java_version=" + major
+                + "&os=" + (isWindows() ? "windows" : "macos") + "&arch=" + (arm ? "aarch64" : "x64")
+                + "&archive_type=zip&java_package_type=jre&javafx_bundled=false&crac_supported=false"
+                + "&latest=true&release_status=ga&availability_types=CA&page_size=1";
+        JsonNode list = Http.getJson(query);
+        if (!list.isArray() || list.isEmpty()) throw new IOException("Azul has no JRE " + major);
+        JsonNode pkg = Http.getJson("https://api.azul.com/metadata/v1/zulu/packages/" + list.path(0).path("package_uuid").asText());
+        String url = pkg.path("download_url").asText();
+        String sha256 = pkg.path("sha256_hash").asText("");
+        if (url.isEmpty() || sha256.isEmpty()) throw new IOException("incomplete Azul package info");
+
+        Path zip = root.resolve("runtimes").resolve(pkg.path("name").asText("zulu-" + major + ".zip"));
+        Http.download(url, zip, "");
+        String actual;
+        try (InputStream in = Files.newInputStream(zip)) {
+            java.security.MessageDigest d = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] buf = new byte[65536];
+            for (int r; (r = in.read(buf)) > 0; ) d.update(buf, 0, r);
+            actual = java.util.HexFormat.of().formatHex(d.digest());
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+        if (!actual.equalsIgnoreCase(sha256)) {
+            Files.deleteIfExists(zip);
+            throw new IOException("checksum mismatch for Zulu Java " + major + " download");
+        }
+
+        progress.update("Unpacking Zulu Java " + major, 0.075);
+        try (ZipFile z = new ZipFile(zip.toFile())) {
+            for (ZipEntry e : java.util.Collections.list(z.entries())) {
+                String name = e.getName();
+                int slash = name.indexOf('/');
+                if (slash < 0 || slash == name.length() - 1) continue; // top-level folder of the archive
+                Path out = home.resolve(name.substring(slash + 1)).normalize();
+                if (!out.startsWith(home)) continue;
+                if (e.isDirectory()) {
+                    Files.createDirectories(out);
+                } else {
+                    Files.createDirectories(out.getParent());
+                    try (InputStream in = z.getInputStream(e)) {
+                        Files.copy(in, out, StandardCopyOption.REPLACE_EXISTING);
+                    }
+                    if (out.getParent().getFileName().toString().equals("bin")) out.toFile().setExecutable(true);
+                }
+            }
+        }
+        Files.deleteIfExists(zip);
+        Path exe = findJava(home, exeName);
+        if (exe == null) throw new IOException("no " + exeName + " in downloaded runtime");
+        // Store the package name and a hash of the executable for tamper detection on future launches.
+        String exeHash = hashFile(exe);
+        Files.writeString(done, pkg.path("name").asText() + "\n" + exeHash);
+        lockPermissions(home);
+        log.accept("Installed Zulu Java " + major);
+        return exe;
+    }
+
+    /** Verifies the runtime executable hasn't been modified since installation. */
+    private static void verifyRuntimeIntegrity(Path exe, Path done) throws IOException {
+        List<String> lines = Files.readAllLines(done);
+        if (lines.size() >= 2) {
+            String expectedHash = lines.get(1).trim();
+            if (!expectedHash.isEmpty()) {
+                String actualHash = hashFile(exe);
+                if (!actualHash.equalsIgnoreCase(expectedHash)) {
+                    throw new IOException("runtime integrity check failed — the Java binary may have been modified");
+                }
+            }
+        }
+    }
+
+    /** SHA-256 of a single file, returned as lowercase hex. */
+    private static String hashFile(Path file) throws IOException {
+        try (InputStream in = Files.newInputStream(file)) {
+            java.security.MessageDigest d = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] buf = new byte[65536];
+            for (int r; (r = in.read(buf)) > 0; ) d.update(buf, 0, r);
+            return java.util.HexFormat.of().formatHex(d.digest());
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** On Windows, restricts the runtime directory so only the current user can write to it. */
+    private static void lockPermissions(Path dir) {
+        if (!System.getProperty("os.name").toLowerCase().contains("win")) return;
+        try {
+            // icacls <dir> /inheritance:r /grant:r "%USERNAME%":F
+            // This removes inherited permissions and grants full control only to the current user.
+            // Admins and SYSTEM still have access via ownership/privilege — this only blocks other standard users.
+            String user = System.getProperty("user.name");
+            new ProcessBuilder("icacls", dir.toString(), "/inheritance:r",
+                    "/grant:r", user + ":(OI)(CI)F",
+                    "/grant:r", "SYSTEM:(OI)(CI)F",
+                    "/grant:r", "Administrators:(OI)(CI)R")
+                    .redirectErrorStream(true).start().waitFor();
+        } catch (Exception ignored) {
+            // Not fatal: the runtime still works, just without restricted ACLs.
+        }
+    }
+
+    /** bin/java(w) under {@code home}: at the top on Windows, under zulu-N.jre/Contents/Home on macOS. */
+    private static Path findJava(Path home, String exeName) throws IOException {
+        if (!Files.isDirectory(home)) return null;
+        try (var walk = Files.walk(home, 5)) {
+            return walk.filter(p -> p.getFileName().toString().equals(exeName)
+                            && p.getParent().getFileName().toString().equals("bin"))
+                    .filter(p -> { try { return Files.size(p) > 4096; } catch (IOException e) { return false; } }) // skip macOS symlink stubs
+                    .findFirst().orElse(null);
+        }
     }
 
     /** Mojang's Java runtime for {@code component} (for example java-runtime-epsilon = Java 25), downloaded once. */

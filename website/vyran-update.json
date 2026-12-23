@@ -1,8 +1,8 @@
 {
-  "version": "2.0.3",
+  "version": "2.0.4",
   "url": "VYRAN-Windows.zip",
-  "sha256": "82c031cbb63b4006d44dc580de8099ca04c84493744abe8d30d71767c9feb561",
-  "size": 76822390,
-  "notes": "VYRAN now installs like a normal app (VYRAN-Setup.exe: Start menu, desktop shortcut, uninstaller) and updates install by themselves.",
-  "publishedAt": "2026-12-23T13:50:38Z"
+  "sha256": "946fd656cba0ec886fd937f759943576fbdf878e449775f7b764cc70097dbf08",
+  "size": 76825979,
+  "notes": "Zulu Java runtime: tamper detection, file permissions lockdown, sanitized logs.",
+  "publishedAt": "2026-12-23T16:41:05Z"
 }
