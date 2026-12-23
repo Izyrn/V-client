@@ -110,7 +110,23 @@ public final class Vyran extends Application implements FeatureHost {
 
     // ---------------------------------------------------------------- self-update
 
+    /** Release found while Minecraft was running; installed as soon as the game closes. */
+    private volatile Updater.Release pendingUpdate;
+    private volatile boolean updating;
+
+    /** Checks now and then every hour. Updates install by themselves, never while Minecraft is running. */
     private void checkForUpdate() {
+        checkForUpdateOnce();
+        java.util.concurrent.ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "VYRAN update check");
+            t.setDaemon(true);
+            return t;
+        });
+        timer.scheduleAtFixedRate(this::checkForUpdateOnce, 60, 60, java.util.concurrent.TimeUnit.MINUTES);
+    }
+
+    private void checkForUpdateOnce() {
+        if (updating) return;
         executor.execute(() -> {
             try {
                 Updater.Release release = Updater.check();
@@ -131,6 +147,15 @@ public final class Vyran extends Application implements FeatureHost {
         updateButton.setVisible(true);
         updateButton.setManaged(true);
         updateButton.setOnAction(e -> installUpdate(release));
+        if (Updater.appDir() != null && !Boolean.getBoolean("vyran.noAutoUpdate")) {
+            if (running) {
+                pendingUpdate = release;
+                log("VYRAN " + release.version() + " will install when Minecraft closes");
+            } else {
+                installUpdate(release);
+            }
+            return;
+        }
         // Test hook: -Dvyran.autoUpdate=MARKER installs at once, a single time (the marker file stops a loop).
         String marker = System.getProperty("vyran.autoUpdate");
         if (marker != null && !java.nio.file.Files.exists(Path.of(marker))) {
@@ -151,8 +176,12 @@ public final class Vyran extends Application implements FeatureHost {
             alert("VYRAN " + release.version() + " is out. You are running VYRAN from source, so download it from the website.");
             return;
         }
+        if (updating) return;
+        updating = true;
+        pendingUpdate = null;
         updateButton.setDisable(true);
         updateButton.setText("Updating...");
+        status.setText("Updating VYRAN to " + release.version() + "...");
         executor.execute(() -> {
             try {
                 Updater.install(release, f -> Platform.runLater(() -> updateButton.setText("Updating " + Math.round(f * 100) + "%")));
@@ -163,10 +192,11 @@ public final class Vyran extends Application implements FeatureHost {
                 });
             } catch (Exception ex) {
                 log("Update failed: " + ex);
+                updating = false;
                 Platform.runLater(() -> {
                     updateButton.setDisable(false);
                     updateButton.setText("Update to " + release.version());
-                    alert("The update failed: " + ex.getMessage());
+                    status.setText("Update failed: " + ex.getMessage() + " (the Update button retries)");
                 });
             }
         });
@@ -422,7 +452,11 @@ public final class Vyran extends Application implements FeatureHost {
                 });
             } finally {
                 running = false;
-                Platform.runLater(() -> play.setDisable(false));
+                Platform.runLater(() -> {
+                    play.setDisable(false);
+                    Updater.Release next = pendingUpdate;
+                    if (next != null) installUpdate(next);
+                });
             }
         });
     }

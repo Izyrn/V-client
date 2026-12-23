@@ -1,8 +1,8 @@
 {
-  "version": "2.0.2",
+  "version": "2.0.3",
   "url": "VYRAN-Windows.zip",
-  "sha256": "2fbcca6537b154b66a1875a64ce9aeeaaddde435150e11c4b3a462a505362a36",
-  "size": 76831822,
-  "notes": "New in-game Mods & Resource Packs browser (Right Shift menu): resource packs turn on instantly, mods load after a quick restart. New optional Now Playing HUD shows what you're watching or listening to (YouTube, Spotify).",
-  "publishedAt": "2026-12-23T13:39:35Z"
+  "sha256": "82c031cbb63b4006d44dc580de8099ca04c84493744abe8d30d71767c9feb561",
+  "size": 76822390,
+  "notes": "VYRAN now installs like a normal app (VYRAN-Setup.exe: Start menu, desktop shortcut, uninstaller) and updates install by themselves.",
+  "publishedAt": "2026-12-23T13:50:38Z"
 }

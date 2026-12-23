@@ -23,7 +23,7 @@ for jar in target/app/*.jar; do
 done
 
 MODULES="java.base,java.desktop,java.logging,java.naming,java.net.http,java.instrument,java.management,jdk.management,jdk.unsupported,jdk.httpserver,jdk.crypto.mscapi,jdk.crypto.ec,jdk.zipfs,javafx.controls,javafx.media,javafx.web"
-jpackage --type app-image --name VYRAN --app-version "$VERSION" --vendor VYRAN \
+jpackage --type app-image --name VYRAN --app-version "$VERSION" --vendor VYRAN --icon installer/vyran.ico \
   --input target/release-input --main-jar VYRAN.jar --main-class com.vclient.Vyran \
   --module-path "$(cygpath -m "$REPO/target/javafx-mods");$(cygpath -m "$JAVA_HOME/jmods")" \
   --add-modules "$MODULES" \
@@ -37,6 +37,16 @@ rm -f website/VYRAN-Windows.zip
 SIZE=$(stat -c %s website/VYRAN-Windows.zip)
 echo "Built website/VYRAN-Windows.zip ($((SIZE / 1048576)) MB), VYRAN $VERSION"
 [ "$SIZE" -lt 99000000 ] || { echo "Zip is over GitHub's 100 MB file limit" >&2; exit 1; }
+
+# The installer the site's Download button links to (Inno Setup; installs per user, adds Start menu and desktop
+# shortcuts and an uninstaller). The zip above stays: the self-updater downloads it.
+ISCC="${ISCC:-$(ls "$HOME"/tools/InnoSetup/ISCC.exe 2>/dev/null | head -1)}"
+[ -n "$ISCC" ] || { echo "Inno Setup not found (expected ~/tools/InnoSetup/ISCC.exe)" >&2; exit 1; }
+rm -f website/VYRAN-Setup.exe
+MSYS2_ARG_CONV_EXCL="*" "$ISCC" /Q "/DAppVersion=$VERSION" "$(cygpath -w "$REPO/installer/vyran.iss")"
+SETUP_SIZE=$(stat -c %s website/VYRAN-Setup.exe)
+echo "Built website/VYRAN-Setup.exe ($((SETUP_SIZE / 1048576)) MB)"
+[ "$SETUP_SIZE" -lt 99000000 ] || { echo "Installer is over GitHub's 100 MB file limit" >&2; exit 1; }
 
 # The self-update feed VYRAN 2.0.1+ reads on startup (old VYRN launchers read update.json, which this leaves alone).
 # Release notes: NOTES="..." ./package-release.sh
