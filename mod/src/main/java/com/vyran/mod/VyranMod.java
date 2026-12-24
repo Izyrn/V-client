@@ -125,6 +125,7 @@ public final class VyranMod implements ClientModInitializer {
             "M51.35 14.50L51.35 1.61L53.88 1.61L59.15 10.22L59.15 1.61L61.57 1.61L61.57 14.50L58.96 14.50L53.76 6.09L53.76 14.50L51.35 14.50Z\" fill=\"#1878F1\"/>\n" +
             "</svg>";
 
+    @SuppressWarnings("removal")
     private static void patchPolyPlusBranding() {
         try {
             java.lang.reflect.Field theUnsafe = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
@@ -132,8 +133,8 @@ public final class VyranMod implements ClientModInitializer {
             sun.misc.Unsafe unsafe = (sun.misc.Unsafe) theUnsafe.get(null);
 
             Class<?> watermark = Class.forName("org.polyfrost.polyplus.client.gui.ClientWatermark");
-            swapStaticField(unsafe, watermark, "WORDMARK", VYRAN_SVG);
-            swapStaticField(unsafe, watermark, "WORDMARK_WIDTH", 64.0f);
+            putField(unsafe, watermark, "WORDMARK", VYRAN_SVG);
+            putFloatField(unsafe, watermark, "WORDMARK_WIDTH", 64.0f);
         } catch (Exception ignored) {}
 
         try {
@@ -141,16 +142,25 @@ public final class VyranMod implements ClientModInitializer {
             if (java.nio.file.Files.isRegularFile(cfg)) {
                 String json = java.nio.file.Files.readString(cfg);
                 json = json.replace("\"oneClientWindowTitle\": true", "\"oneClientWindowTitle\": false");
+                json = json.replace("\"watermarkEnabled\": false", "\"watermarkEnabled\": true");
                 java.nio.file.Files.writeString(cfg, json);
             }
         } catch (Exception ignored) {}
     }
 
-    private static void swapStaticField(sun.misc.Unsafe unsafe, Class<?> cls, String name, Object value) {
+    @SuppressWarnings("removal")
+    private static void putField(sun.misc.Unsafe unsafe, Class<?> cls, String name, Object value) {
         try {
             java.lang.reflect.Field f = cls.getDeclaredField(name);
-            long offset = unsafe.staticFieldOffset(f);
-            unsafe.putObject(cls, offset, value);
+            unsafe.putObject(cls, unsafe.staticFieldOffset(f), value);
+        } catch (Exception ignored) {}
+    }
+
+    @SuppressWarnings("removal")
+    private static void putFloatField(sun.misc.Unsafe unsafe, Class<?> cls, String name, float value) {
+        try {
+            java.lang.reflect.Field f = cls.getDeclaredField(name);
+            unsafe.putFloat(cls, unsafe.staticFieldOffset(f), value);
         } catch (Exception ignored) {}
     }
 }

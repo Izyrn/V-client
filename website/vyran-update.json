@@ -1,8 +1,8 @@
 ﻿{
-  "version": "2.0.7",
+  "version": "2.0.8",
   "url": "VYRAN-Windows.zip",
-  "sha256": "43697cc3b29075abb6076501f504fb229f90dda35d92b02c93aad7c158b6aabe",
-  "size": 76840708,
-  "notes": "VYRAN branding in-game, Settings tab, 101 Boost mods, runtime picker.",
-  "publishedAt": "2026-12-24T18:26:50Z"
+  "sha256": "dace4d117a45d2cf6382039c856cd5e64a99cfc2a9aa17b9f99010d0069d1ca1",
+  "size": 76840782,
+  "notes": "VYRAN branding replaces ONECLIENT in-game overlay.",
+  "publishedAt": "2026-12-24T18:33:06Z"
 }
