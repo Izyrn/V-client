@@ -29,6 +29,7 @@ public final class VyranMod implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        DohDns.install();
         VyranConfig.load(FabricLoader.getInstance().getConfigDir());
         KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("vyran", "vyran"));
         menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.vyran.menu", InputConstants.KEY_RSHIFT, category));
