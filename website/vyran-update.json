@@ -1,8 +1,8 @@
 ﻿{
   "version": "2.0.9",
   "url": "VYRAN-Windows.zip",
-  "sha256": "d4ba5bc8b52f590ea030d4e0b7d048718bc464438f60887e88d62d69271f9d5b",
-  "size": 76845102,
+  "sha256": "576ddc617ef52fbbd18c9f7428e896866894d04c67c72f186966609d1cb7ae64",
+  "size": 78614221,
   "notes": "In-game DNS-over-HTTPS: blocked servers like play.desertiamc.fun now connect through secure DNS.",
   "publishedAt": "2026-12-24T23:07:00Z"
 }
