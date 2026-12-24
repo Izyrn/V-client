@@ -1,8 +1,8 @@
-{
-  "version": "2.0.4",
+﻿{
+  "version": "2.0.7",
   "url": "VYRAN-Windows.zip",
-  "sha256": "946fd656cba0ec886fd937f759943576fbdf878e449775f7b764cc70097dbf08",
-  "size": 76825979,
-  "notes": "Zulu Java runtime: tamper detection, file permissions lockdown, sanitized logs.",
-  "publishedAt": "2026-12-23T16:41:05Z"
+  "sha256": "43697cc3b29075abb6076501f504fb229f90dda35d92b02c93aad7c158b6aabe",
+  "size": 76840708,
+  "notes": "VYRAN branding in-game, Settings tab, 101 Boost mods, runtime picker.",
+  "publishedAt": "2026-12-24T18:26:50Z"
 }
