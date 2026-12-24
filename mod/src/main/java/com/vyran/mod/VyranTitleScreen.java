@@ -135,6 +135,7 @@ public final class VyranTitleScreen extends Screen {
         super.extractRenderState(g);
         drawServerText(g);
 
+        g.text(font, "Credits to OneClient", 6, height - 22, 0x99BBBBBB, false);
         g.text(font, "VYRAN 1.0 · " + net.minecraft.SharedConstants.getCurrentVersion().name(), 6, height - 12, 0xFFBBBBBB, false);
         String copyright = "Copyright Mojang AB. Do not distribute!";
         g.text(font, copyright, width - font.width(copyright) - 6, height - 12, 0xFFBBBBBB, false);

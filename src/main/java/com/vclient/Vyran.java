@@ -204,7 +204,7 @@ public final class Vyran extends Application implements FeatureHost {
 
     /** QA helper: -Dvyran.screenshots=DIR saves a PNG of each page, then quits. */
     private void screenshots(Path dir) {
-        List<String> pages = List.of("Play", "Boost", "Console");
+        List<String> pages = List.of("Play", "Boost", "Settings", "Console");
         javafx.animation.PauseTransition first = new javafx.animation.PauseTransition(javafx.util.Duration.seconds(5));
         first.setOnFinished(e -> {
             try {
@@ -251,7 +251,7 @@ public final class Vyran extends Application implements FeatureHost {
 
         HBox links = new HBox(2);
         links.setAlignment(Pos.CENTER);
-        for (String name : List.of("Play", "Boost", "Browser", "Console")) {
+        for (String name : List.of("Play", "Boost", "Settings", "Browser", "Console")) {
             Button b = new Button(name);
             b.getStyleClass().add("nav");
             b.setOnAction(e -> show(name));
@@ -287,6 +287,7 @@ public final class Vyran extends Application implements FeatureHost {
         });
         Node node = switch (page) {
             case "Boost" -> scroll(boostPage());
+            case "Settings" -> scroll(settingsPage());
             case "Browser" -> BrowserPage.build(this);
             case "Console" -> consolePage();
             default -> playPage();
@@ -498,6 +499,49 @@ public final class Vyran extends Application implements FeatureHost {
             rows.getChildren().add(row(i++, mod.label(), mod.about(), box));
         }
 
+        VBox page = new VBox(title, lead, rows);
+        page.getStyleClass().add("page");
+        return page;
+    }
+
+    private static Node row(int n, String title, String about, Node control) {
+        Label num = new Label(String.format("%02d", n));
+        num.getStyleClass().add("row-num");
+        Label t = new Label(title);
+        t.getStyleClass().add("row-title");
+        Label a = new Label(about);
+        a.getStyleClass().add("row-about");
+        a.setWrapText(true);
+        VBox text = new VBox(4, t, a);
+        HBox.setHgrow(text, Priority.ALWAYS);
+        HBox row = new HBox(num, text, control);
+        row.getStyleClass().add("row");
+        return row;
+    }
+
+    // ---------------------------------------------------------------- Settings
+
+    private Node settingsPage() {
+        Label title = new Label("SETTINGS");
+        title.getStyleClass().add("h2");
+        Label lead = new Label("Changes apply the next time you press Play.");
+        lead.getStyleClass().add("muted");
+
+        VBox rows = new VBox();
+        int i = 1;
+
+        ComboBox<String> runtimeBox = new ComboBox<>();
+        runtimeBox.getItems().addAll(Settings.RUNTIME_LABELS);
+        int idx = Settings.RUNTIMES.indexOf(settings.runtime());
+        runtimeBox.getSelectionModel().select(idx >= 0 ? idx : 0);
+        runtimeBox.setPrefWidth(220);
+        runtimeBox.setOnAction(e -> {
+            int sel = runtimeBox.getSelectionModel().getSelectedIndex();
+            if (sel >= 0) { settings = settings.withRuntime(Settings.RUNTIMES.get(sel)); saveSettings(); }
+        });
+        rows.getChildren().add(row(i++, "Java Runtime",
+                "Which Java to use for the game. VYRAN Official is recommended.", runtimeBox));
+
         CheckBox uncap = new CheckBox();
         uncap.setSelected(settings.uncapFps());
         uncap.setOnAction(e -> { settings = settings.withUncap(uncap.isSelected()); saveSettings(); });
@@ -522,27 +566,12 @@ public final class Vyran extends Application implements FeatureHost {
             if (!changing) { settings = settings.withMemory((int) memory.getValue()); saveSettings(); }
         });
         memory.setOnMouseReleased(e -> { settings = settings.withMemory((int) memory.getValue()); saveSettings(); });
-        rows.getChildren().add(row(i, "Memory", "More is not faster. 4-6 GB is right for almost everyone.",
+        rows.getChildren().add(row(i, "Memory", "More is not faster. 4\u20136 GB is right for almost everyone.",
                 new HBox(10, memory, memLabel)));
 
         VBox page = new VBox(title, lead, rows);
         page.getStyleClass().add("page");
         return page;
-    }
-
-    private static Node row(int n, String title, String about, Node control) {
-        Label num = new Label(String.format("%02d", n));
-        num.getStyleClass().add("row-num");
-        Label t = new Label(title);
-        t.getStyleClass().add("row-title");
-        Label a = new Label(about);
-        a.getStyleClass().add("row-about");
-        a.setWrapText(true);
-        VBox text = new VBox(4, t, a);
-        HBox.setHgrow(text, Priority.ALWAYS);
-        HBox row = new HBox(num, text, control);
-        row.getStyleClass().add("row");
-        return row;
     }
 
     // ---------------------------------------------------------------- Console

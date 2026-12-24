@@ -198,15 +198,28 @@ final class GameInstaller {
         JsonNode vanilla = Http.JSON.readTree(Files.readString(vanillaJson));
 
         String component = vanilla.path("javaVersion").path("component").asText("java-runtime-delta");
-        // Azul Zulu for the version's Java (the Java VYRAN itself ships with is trimmed down to what the launcher needs
-        // and cannot run the game). Mojang's runtime stays as the fallback when Azul cannot be reached.
         int major = vanilla.path("javaVersion").path("majorVersion").asInt(8);
         Path javaExe;
-        try {
-            javaExe = zuluRuntime(major, progress, log);
-        } catch (IOException e) {
-            log.accept("Zulu Java " + major + " unavailable, using Mojang's runtime");
+        String rt = settings.runtime();
+        if ("system".equals(rt)) {
+            javaExe = Path.of(System.getProperty("os.name").toLowerCase().contains("win") ? "javaw.exe" : "java");
+            log.accept("Using system Java");
+        } else if ("mojang".equals(rt)) {
             javaExe = javaRuntime(component, progress);
+        } else if ("openjdk".equals(rt)) {
+            try {
+                javaExe = adoptiumRuntime(major, progress, log);
+            } catch (IOException e) {
+                log.accept("Adoptium Java " + major + " unavailable, falling back to Zulu");
+                javaExe = zuluRuntime(major, progress, log);
+            }
+        } else {
+            try {
+                javaExe = zuluRuntime(major, progress, log);
+            } catch (IOException e) {
+                log.accept("Zulu Java " + major + " unavailable, using Mojang's runtime");
+                javaExe = javaRuntime(component, progress);
+            }
         }
 
         progress.update("Finding Fabric", 0.05);
@@ -391,6 +404,49 @@ final class GameInstaller {
         Files.writeString(done, pkg.path("name").asText() + "\n" + exeHash);
         lockPermissions(home);
         log.accept("Installed Zulu Java " + major);
+        return exe;
+    }
+
+    /** Adoptium Temurin JRE for Java {@code major}, downloaded once. */
+    private Path adoptiumRuntime(int major, Progress progress, Consumer<String> log) throws IOException, InterruptedException {
+        Path home = root.resolve("runtimes").resolve("adoptium-" + major);
+        String exeName = isWindows() ? "javaw.exe" : "java";
+        Path done = home.resolve(".vyran-complete");
+        if (Files.isRegularFile(done)) {
+            Path exe = findJava(home, exeName);
+            if (exe != null) { verifyRuntimeIntegrity(exe, done); return exe; }
+        }
+        String os = isWindows() ? "windows" : osName().equals("mac") ? "mac" : "linux";
+        boolean arm = System.getProperty("os.arch").contains("aarch64");
+        String arch = arm ? "aarch64" : "x64";
+        progress.update("Downloading Adoptium Java " + major, 0.06);
+        String url = "https://api.adoptium.net/v3/binary/latest/" + major
+                + "/ga/" + os + "/" + arch + "/jre/hotspot/normal/eclipse?project=jdk";
+        Path zip = root.resolve("runtimes").resolve("adoptium-" + major + ".zip");
+        Http.download(url, zip, "");
+
+        progress.update("Unpacking Adoptium Java " + major, 0.075);
+        try (ZipFile z = new ZipFile(zip.toFile())) {
+            for (ZipEntry e : java.util.Collections.list(z.entries())) {
+                String name = e.getName();
+                int slash = name.indexOf('/');
+                if (slash < 0 || slash == name.length() - 1) continue;
+                Path out = home.resolve(name.substring(slash + 1)).normalize();
+                if (!out.startsWith(home)) continue;
+                if (e.isDirectory()) { Files.createDirectories(out); }
+                else {
+                    Files.createDirectories(out.getParent());
+                    try (InputStream in = z.getInputStream(e)) { Files.copy(in, out, StandardCopyOption.REPLACE_EXISTING); }
+                    if (out.getParent().getFileName().toString().equals("bin")) out.toFile().setExecutable(true);
+                }
+            }
+        }
+        Files.deleteIfExists(zip);
+        Path exe = findJava(home, exeName);
+        if (exe == null) throw new IOException("no " + exeName + " in downloaded runtime");
+        Files.writeString(done, "adoptium-" + major + "\n" + hashFile(exe));
+        lockPermissions(home);
+        log.accept("Installed Adoptium Java " + major);
         return exe;
     }
 
