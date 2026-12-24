@@ -257,6 +257,15 @@ final class Boost {
         Files.write(options, lines);
     }
 
+    static void patchPolyPlusConfig(Path gameDir) throws IOException {
+        Path cfg = gameDir.resolve("config/polyplus.json");
+        if (Files.isRegularFile(cfg)) {
+            String json = Files.readString(cfg);
+            json = json.replace("\"oneClientWindowTitle\": true", "\"oneClientWindowTitle\": false");
+            Files.writeString(cfg, json);
+        }
+    }
+
     /** Asks Windows to run Java on the dedicated GPU (laptops otherwise often use the slow built-in one). */
     static void preferDedicatedGpu(boolean on, Path javaExe) {
         if (!System.getProperty("os.name").toLowerCase().contains("win")) return;

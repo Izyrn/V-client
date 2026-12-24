@@ -284,6 +284,7 @@ final class GameInstaller {
         Boost.cleanOldSharedMods(gameDir.resolve("mods"));
         Boost.installMods(boostDir, game, settings.enabledMods(), log);
         Boost.firstRunOptions(gameDir, settings);
+        Boost.patchPolyPlusConfig(gameDir);
         installVyranMod(boostDir, game);
 
         progress.update("Starting", 0.97);

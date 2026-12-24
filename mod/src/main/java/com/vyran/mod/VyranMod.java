@@ -35,16 +35,15 @@ public final class VyranMod implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (!loadedMarked) {
-                // Tells the launcher this start worked (it turns downloaded mods off after a start that did not).
                 loadedMarked = true;
                 try {
                     java.nio.file.Files.writeString(FabricLoader.getInstance().getGameDir().resolve(".vyran-loaded"), "ok");
                 } catch (java.io.IOException ignored) {
                 }
-                // Override window title: replace any pack branding with VYRAN.
                 String ver = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("minecraft")
                         .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("");
                 mc.getWindow().setTitle("VYRAN - Minecraft " + ver);
+                patchPolyPlusBranding();
             }
             // Swap the vanilla title screen for VYRAN's (exact class only, so other mods' subclasses are left alone).
             if (mc.gui.screen() != null && mc.gui.screen().getClass() == net.minecraft.client.gui.screens.TitleScreen.class) {
@@ -113,5 +112,45 @@ public final class VyranMod implements ClientModInitializer {
         if (!text.isEmpty()) {
             g.text(font, text, x + (w - font.width(text)) / 2, y + (h - 8) / 2, down ? 0xFF111111 : 0xFFFFFFFF, false);
         }
+    }
+
+    private static final String VYRAN_SVG =
+            "<svg width=\"64\" height=\"19\" viewBox=\"0 0 64 19\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n" +
+            "<path d=\"M4.59 14.50L-0.02 1.61L2.81 1.61L6.08 11.16L9.23 1.61L11.98 1.61L7.38 14.50L4.59 14.50Z" +
+            "M16.69 14.50L16.69 9.08L11.97 1.61L15.04 1.61L18.07 6.72L21.04 1.61L24.04 1.61L19.29 9.09L19.29 14.50L16.69 14.50Z" +
+            "M25.32 14.50L25.32 1.61L30.81 1.61Q32.87 1.61 33.81 1.97Q34.75 2.31 35.31 3.20Q35.87 4.08 35.87 5.23Q35.87 6.67 35.01 7.63Q34.17 8.56 32.46 8.81Q33.31 9.31 33.86 9.91Q34.40 10.48 35.34 11.98L36.92 14.50L33.81 14.50L31.92 11.70Q30.92 10.19 30.54 9.80Q30.18 9.41 29.76 9.27Q29.36 9.13 28.46 9.13L27.93 9.13L27.93 14.50L25.32 14.50Z" +
+            "M27.93 7.06L29.86 7.06Q31.73 7.06 32.20 6.91Q32.67 6.75 32.92 6.36Q33.18 5.97 33.18 5.39Q33.18 4.75 32.84 4.34Q32.50 3.94 31.86 3.84Q31.54 3.80 29.96 3.80L27.93 3.80L27.93 7.06Z" +
+            "M49.93 14.50L47.10 14.50L45.98 11.58L40.84 11.58L39.78 14.50L37.01 14.50L42.03 1.61L44.78 1.61L49.93 14.50Z" +
+            "M45.15 9.41L43.37 4.63L41.64 9.41L45.15 9.41Z" +
+            "M51.35 14.50L51.35 1.61L53.88 1.61L59.15 10.22L59.15 1.61L61.57 1.61L61.57 14.50L58.96 14.50L53.76 6.09L53.76 14.50L51.35 14.50Z\" fill=\"#1878F1\"/>\n" +
+            "</svg>";
+
+    private static void patchPolyPlusBranding() {
+        try {
+            java.lang.reflect.Field theUnsafe = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+            theUnsafe.setAccessible(true);
+            sun.misc.Unsafe unsafe = (sun.misc.Unsafe) theUnsafe.get(null);
+
+            Class<?> watermark = Class.forName("org.polyfrost.polyplus.client.gui.ClientWatermark");
+            swapStaticField(unsafe, watermark, "WORDMARK", VYRAN_SVG);
+            swapStaticField(unsafe, watermark, "WORDMARK_WIDTH", 64.0f);
+        } catch (Exception ignored) {}
+
+        try {
+            java.nio.file.Path cfg = FabricLoader.getInstance().getGameDir().resolve("config/polyplus.json");
+            if (java.nio.file.Files.isRegularFile(cfg)) {
+                String json = java.nio.file.Files.readString(cfg);
+                json = json.replace("\"oneClientWindowTitle\": true", "\"oneClientWindowTitle\": false");
+                java.nio.file.Files.writeString(cfg, json);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private static void swapStaticField(sun.misc.Unsafe unsafe, Class<?> cls, String name, Object value) {
+        try {
+            java.lang.reflect.Field f = cls.getDeclaredField(name);
+            long offset = unsafe.staticFieldOffset(f);
+            unsafe.putObject(cls, offset, value);
+        } catch (Exception ignored) {}
     }
 }

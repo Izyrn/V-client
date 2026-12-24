@@ -28,7 +28,7 @@ const rules = [
    "false, Difficulty.PEACEFUL, false,\n                                new net.minecraft.world.level.gamerules.GameRules(WorldDataConfiguration.DEFAULT.enabledFeatures()), WorldDataConfiguration.DEFAULT)"],
 ];
 
-for (const f of fs.readdirSync(from)) {
+for (const f of fs.readdirSync(from).filter(f => f.endsWith(".java"))) {
   let s = fs.readFileSync(path.join(from, f), "utf8");
   for (const [re, rep] of rules) s = s.replace(re, rep);
   fs.writeFileSync(path.join(to, f), s);
