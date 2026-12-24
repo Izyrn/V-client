@@ -308,7 +308,7 @@ public final class Vyran extends Application implements FeatureHost {
         line1.getStyleClass().add("headline");
         Label line2 = new Label("YOUR FRAMES.");
         line2.getStyleClass().addAll("headline", "accent");
-        Label lead = new Label("Fabric with Sodium, Lithium and ten more speed mods, set up for you. "
+        Label lead = new Label(Boost.MODS.size() + " Boost mods: Sodium, Lithium, Polyfrost and more, set up for you. "
                 + "V-Sync off, the right GPU, tuned Java flags. Pick a version and play.");
         lead.getStyleClass().add("lead");
         lead.setMaxWidth(560);
@@ -353,7 +353,11 @@ public final class Vyran extends Application implements FeatureHost {
         tiles.setPadding(new Insets(0, 48, 32, 48));
         tiles.getChildren().forEach(t -> HBox.setHgrow(t, Priority.ALWAYS));
 
-        VBox page = new VBox(hero, tiles);
+        Label credits = new Label("Credits to OneClient");
+        credits.getStyleClass().add("muted");
+        credits.setStyle("-fx-font-size: 10; -fx-opacity: 0.5; -fx-padding: 0 0 8 16;");
+
+        VBox page = new VBox(hero, tiles, credits);
         page.setStyle("-fx-background-color: linear-gradient(to bottom, #1A1206, #0A0A0A);");
         return page;
     }

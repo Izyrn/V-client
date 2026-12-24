@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /** Launcher settings, saved as settings.json in the VYRAN folder. */
 record Settings(String version, int memoryGb, List<String> enabledMods, boolean uncapFps, boolean dedicatedGpu) {
@@ -30,8 +31,12 @@ record Settings(String version, int memoryGb, List<String> enabledMods, boolean 
             if (!Files.isRegularFile(file)) return d;
             JsonNode n = Http.JSON.readTree(Files.readString(file));
             List<String> mods = new ArrayList<>();
-            if (n.has("mods")) n.path("mods").forEach(m -> mods.add(m.asText()));
-            else mods.addAll(d.enabledMods());
+            if (n.has("mods")) {
+                n.path("mods").forEach(m -> mods.add(m.asText()));
+                Set<String> current = Boost.MODS.stream().map(Boost.Mod::slug).collect(java.util.stream.Collectors.toSet());
+                for (Boost.Mod m : Boost.MODS) if (!mods.contains(m.slug())) mods.add(m.slug());
+                mods.removeIf(s -> !current.contains(s));
+            } else mods.addAll(d.enabledMods());
             return new Settings(n.path("version").asText(""), Math.max(1, n.path("memoryGb").asInt(d.memoryGb())),
                     mods, n.path("uncapFps").asBoolean(true), n.path("dedicatedGpu").asBoolean(true));
         } catch (IOException e) {

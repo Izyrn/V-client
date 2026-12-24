@@ -41,6 +41,10 @@ public final class VyranMod implements ClientModInitializer {
                     java.nio.file.Files.writeString(FabricLoader.getInstance().getGameDir().resolve(".vyran-loaded"), "ok");
                 } catch (java.io.IOException ignored) {
                 }
+                // Override window title: replace any pack branding with VYRAN.
+                String ver = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("minecraft")
+                        .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("");
+                mc.getWindow().setTitle("VYRAN - Minecraft " + ver);
             }
             // Swap the vanilla title screen for VYRAN's (exact class only, so other mods' subclasses are left alone).
             if (mc.gui.screen() != null && mc.gui.screen().getClass() == net.minecraft.client.gui.screens.TitleScreen.class) {
