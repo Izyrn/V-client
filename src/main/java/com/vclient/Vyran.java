@@ -342,35 +342,43 @@ public final class Vyran extends Application implements FeatureHost {
         progress.setPrefHeight(4);
         status.getStyleClass().add("muted");
 
-        // Hero background image
+        // Full-page background image
         ImageView heroImg = new ImageView();
         var heroRes = Vyran.class.getResource("card-hero.jpg");
         if (heroRes != null) {
-            heroImg.setImage(new Image(heroRes.toExternalForm(), 1200, 600, false, true));
-            heroImg.setFitWidth(1200);
-            heroImg.setFitHeight(600);
+            heroImg.setImage(new Image(heroRes.toExternalForm(), 0, 0, true, true));
             heroImg.setPreserveRatio(false);
-            heroImg.setOpacity(0.35);
         }
 
-        VBox heroOverlay = new VBox(10, verRow, tagline, play, new VBox(6, progress, status));
-        heroOverlay.getStyleClass().add("hero");
-        VBox.setVgrow(heroOverlay, Priority.ALWAYS);
-
-        StackPane hero = new StackPane(heroImg, heroOverlay);
-        hero.setStyle("-fx-background-color: #0d0d0d;");
-        VBox.setVgrow(hero, Priority.ALWAYS);
-
-        versionCards.setPadding(new Insets(0, 32, 16, 32));
+        // Version cards
+        versionCards.setPadding(new Insets(0, 32, 0, 32));
         versionCards.setSpacing(12);
         refreshVersionCards();
 
         Label credits = new Label("Credits to OneClient");
-        credits.getStyleClass().add("muted");
-        credits.setStyle("-fx-font-size: 10; -fx-opacity: 0.4; -fx-padding: 0 0 6 32;");
+        credits.setStyle("-fx-font-size: 10; -fx-text-fill: rgba(255,255,255,0.3); -fx-padding: 4 0 8 32;");
 
-        VBox page = new VBox(hero, versionCards, credits);
-        page.setStyle("-fx-background-color: #0d0d0d;");
+        // All content stacked at the bottom
+        Region spacer = new Region();
+        VBox.setVgrow(spacer, Priority.ALWAYS);
+        VBox overlay = new VBox(6, spacer, verRow, tagline, play,
+                new VBox(4, progress, status), versionCards, credits);
+        overlay.setPadding(new Insets(0, 0, 0, 0));
+        overlay.setStyle("-fx-padding: 40 48 0 48;");
+
+        // Bottom gradient so text is readable over bright images
+        Region gradient = new Region();
+        gradient.setMouseTransparent(true);
+        gradient.setStyle("-fx-background-color: linear-gradient(to bottom, " +
+                "transparent 0%, transparent 20%, rgba(0,0,0,0.5) 50%, rgba(0,0,0,0.85) 100%);");
+
+        StackPane page = new StackPane(heroImg, gradient, overlay);
+        page.setStyle("-fx-background-color: #111;");
+
+        // Bind image to fill the page
+        heroImg.fitWidthProperty().bind(page.widthProperty());
+        heroImg.fitHeightProperty().bind(page.heightProperty());
+
         return page;
     }
 

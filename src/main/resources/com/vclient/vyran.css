@@ -81,15 +81,12 @@
 
 /* Hero */
 .hero {
-    -fx-background-color:
-        radial-gradient(center 60% 25%, radius 55%, rgba(60,140,50,0.2), transparent),
-        radial-gradient(center 30% 70%, radius 50%, rgba(255,199,44,0.08), transparent),
-        linear-gradient(to bottom, #162010 0%, #0d0d0d 80%);
+    -fx-background-color: transparent;
     -fx-padding: 80 48 24 48;
 }
-.hero-ver { -fx-font-weight: 900; -fx-font-size: 72px; -fx-text-fill: white; }
-.hero-fabric { -fx-font-weight: 700; -fx-font-size: 36px; -fx-text-fill: rgba(255,255,255,0.4); -fx-padding: 22 0 0 0; }
-.hero-tagline { -fx-font-size: 14px; -fx-text-fill: rgba(255,255,255,0.35); -fx-padding: 0 0 16 0; }
+.hero-ver { -fx-font-weight: 900; -fx-font-size: 64px; -fx-text-fill: white; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.6), 8, 0, 0, 2); }
+.hero-fabric { -fx-font-weight: 700; -fx-font-size: 32px; -fx-text-fill: rgba(255,255,255,0.5); -fx-padding: 18 0 0 0; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.6), 6, 0, 0, 1); }
+.hero-tagline { -fx-font-size: 13px; -fx-text-fill: rgba(255,255,255,0.45); -fx-padding: 0 0 12 0; }
 .headline { -fx-font-family: "Silkscreen"; -fx-font-weight: bold; -fx-font-size: 68px; -fx-text-fill: -text; }
 .headline.accent { -fx-text-fill: -accent; }
 .lead { -fx-font-size: 16px; -fx-text-fill: #D6D6D6; -fx-wrap-text: true; }

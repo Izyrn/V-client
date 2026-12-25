@@ -1,8 +1,8 @@
 ﻿{
-  "version": "2.1.3",
+  "version": "2.1.4",
   "url": "VYRAN-Windows.zip",
-  "sha256": "dc8a27ba4c7852731f74e43ff3355e606681e0fd0a9987e9fb70f1fcda897279",
-  "size": 78911845,
-  "notes": "Fix Ely.by skins: auto-disable SecureSkins mod which blocks non-Mojang skin sources.",
-  "publishedAt": "2026-12-25T03:00:00Z"
+  "sha256": "f9afeb7de700310b540b53030372dbe897094909fb1c11ed131ea1cc9d9d4432",
+  "size": 78911974,
+  "notes": "Play tab: full-screen artwork background, cards visible without scrolling.",
+  "publishedAt": "2026-12-25T04:00:00Z"
 }
