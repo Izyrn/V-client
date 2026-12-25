@@ -8,7 +8,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
 /** Launcher settings, saved as settings.json in the VYRAN folder. */
 record Settings(String version, int memoryGb, List<String> enabledMods, boolean uncapFps, boolean dedicatedGpu, String runtime) {
@@ -37,9 +36,7 @@ record Settings(String version, int memoryGb, List<String> enabledMods, boolean 
             List<String> mods = new ArrayList<>();
             if (n.has("mods")) {
                 n.path("mods").forEach(m -> mods.add(m.asText()));
-                Set<String> current = Boost.MODS.stream().map(Boost.Mod::slug).collect(java.util.stream.Collectors.toSet());
                 for (Boost.Mod m : Boost.MODS) if (!mods.contains(m.slug())) mods.add(m.slug());
-                mods.removeIf(s -> !current.contains(s));
             } else mods.addAll(d.enabledMods());
             String rt = n.path("runtime").asText("zulu");
             if (!RUNTIMES.contains(rt)) rt = "zulu";

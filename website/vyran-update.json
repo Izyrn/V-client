@@ -1,8 +1,8 @@
 {
-  "version": "2.1.8",
+  "version": "2.1.9",
   "url": "VYRAN-Windows.zip",
-  "sha256": "1fe4890bf48381db3b8212679a6fecf581f4cc70e96d513411a5520d7edd2924",
-  "size": 78966362,
-  "notes": "Search Modrinth for mods directly from the Boost tab.",
-  "publishedAt": "2026-12-25T10:48:00Z"
+  "sha256": "668b5c1f277af725b27eb4f46e0c625a924f37a756c01e556cb7024442841751",
+  "size": 78966036,
+  "notes": "Fix: Modrinth mods now persist and download on launch.",
+  "publishedAt": "2026-12-25T11:01:00Z"
 }
