@@ -1,8 +1,8 @@
 {
-  "version": "2.2.0",
+  "version": "2.2.1",
   "url": "VYRAN-Windows.zip",
-  "sha256": "abbced0e5322c6709c005b961edfe221cdd5b949e8b81fea6b689c2be3fb1f62",
-  "size": 78966075,
-  "notes": "Modrinth search now filters by game version to avoid incompatible mods.",
-  "publishedAt": "2026-12-25T11:12:00Z"
+  "sha256": "130681de0c43bddb4c31cc84b0c6124ccc09661c70bb990d5405b592b26a50f9",
+  "size": 78968429,
+  "notes": "Fix update zip structure and version card clicking.",
+  "publishedAt": "2026-12-25T11:22:00Z"
 }

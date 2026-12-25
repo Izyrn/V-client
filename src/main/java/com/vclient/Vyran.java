@@ -361,7 +361,6 @@ public final class Vyran extends Application implements FeatureHost {
         cardScroll.setHbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.NEVER);
         cardScroll.setVbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.NEVER);
         cardScroll.setFitToHeight(true);
-        cardScroll.setPannable(true);
         cardScroll.setStyle("-fx-background: transparent; -fx-background-color: transparent;");
 
         Label credits = new Label("Credits to OneClient");
