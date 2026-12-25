@@ -348,32 +348,36 @@ public final class Vyran extends Application implements FeatureHost {
         if (heroRes != null) {
             heroImg.setImage(new Image(heroRes.toExternalForm(), 0, 0, true, true));
             heroImg.setPreserveRatio(false);
+            heroImg.setOpacity(0.55);
         }
 
         // Version cards
-        versionCards.setPadding(new Insets(0, 32, 0, 32));
-        versionCards.setSpacing(12);
+        versionCards.setPadding(new Insets(0));
+        versionCards.setSpacing(10);
         refreshVersionCards();
 
         Label credits = new Label("Credits to OneClient");
-        credits.setStyle("-fx-font-size: 10; -fx-text-fill: rgba(255,255,255,0.3); -fx-padding: 4 0 8 32;");
+        credits.setStyle("-fx-font-size: 10; -fx-text-fill: rgba(255,255,255,0.2); -fx-padding: 6 0 10 0;");
 
         // All content stacked at the bottom
         Region spacer = new Region();
         VBox.setVgrow(spacer, Priority.ALWAYS);
-        VBox overlay = new VBox(6, spacer, verRow, tagline, play,
-                new VBox(4, progress, status), versionCards, credits);
-        overlay.setPadding(new Insets(0, 0, 0, 0));
-        overlay.setStyle("-fx-padding: 40 48 0 48;");
 
-        // Bottom gradient so text is readable over bright images
+        VBox statusRow = new VBox(4, progress, status);
+        statusRow.setPadding(new Insets(0, 0, 14, 0));
+
+        VBox overlay = new VBox(spacer, verRow, tagline, play, statusRow, versionCards, credits);
+        overlay.setSpacing(4);
+        overlay.setPadding(new Insets(0, 36, 0, 36));
+
+        // Dark overlay — dims the image for readability
         Region gradient = new Region();
         gradient.setMouseTransparent(true);
         gradient.setStyle("-fx-background-color: linear-gradient(to bottom, " +
-                "transparent 0%, transparent 20%, rgba(0,0,0,0.5) 50%, rgba(0,0,0,0.85) 100%);");
+                "rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.15) 30%, rgba(0,0,0,0.55) 55%, rgba(0,0,0,0.92) 100%);");
 
         StackPane page = new StackPane(heroImg, gradient, overlay);
-        page.setStyle("-fx-background-color: #111;");
+        page.setStyle("-fx-background-color: #0a0a0a;");
 
         // Bind image to fill the page
         heroImg.fitWidthProperty().bind(page.widthProperty());
@@ -396,24 +400,30 @@ public final class Vyran extends Application implements FeatureHost {
             boolean active = ver.equals(current);
 
             Label vName = new Label(ver + " Fabric");
-            vName.setStyle("-fx-font-weight: bold; -fx-font-size: 13; -fx-text-fill: white;");
+            vName.setStyle("-fx-font-weight: bold; -fx-font-size: 12; -fx-text-fill: white;");
             Label vTag = new Label(label);
-            vTag.setStyle("-fx-font-size: 11; -fx-text-fill: rgba(255,255,255,0.35);");
+            vTag.setStyle("-fx-font-size: 10; -fx-text-fill: rgba(255,255,255,0.3);");
             VBox info = new VBox(1, vName, vTag);
-            info.setStyle("-fx-padding: 10 12; -fx-background-color: #161616; " +
-                    "-fx-background-radius: 0 0 10 10;");
+            info.setStyle("-fx-padding: 8 10; -fx-background-color: rgba(20,20,20,0.9); " +
+                    "-fx-background-radius: 0 0 8 8;");
 
             StackPane thumb = new StackPane();
-            thumb.setPrefHeight(100);
-            thumb.setMinHeight(100);
-            thumb.setStyle("-fx-background-radius: 10 10 0 0;");
+            thumb.setPrefHeight(80);
+            thumb.setMinHeight(80);
+            thumb.setStyle("-fx-background-color: #1a1a1a; -fx-background-radius: 8 8 0 0;");
             var imgRes = Vyran.class.getResource(images[i]);
             if (imgRes != null) {
-                ImageView iv = new ImageView(new Image(imgRes.toExternalForm(), 280, 100, false, true));
-                iv.setFitWidth(280);
-                iv.setFitHeight(100);
+                ImageView iv = new ImageView(new Image(imgRes.toExternalForm(), 260, 80, false, true));
+                iv.setFitWidth(260);
+                iv.setFitHeight(80);
                 iv.setPreserveRatio(false);
                 iv.setSmooth(true);
+                javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle(260, 80);
+                clip.setArcWidth(16);
+                clip.setArcHeight(16);
+                iv.setClip(clip);
+                iv.fitWidthProperty().bind(thumb.widthProperty());
+                clip.widthProperty().bind(thumb.widthProperty());
                 thumb.getChildren().add(iv);
             }
 

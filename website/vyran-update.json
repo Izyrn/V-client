@@ -1,8 +1,8 @@
-﻿{
-  "version": "2.1.4",
+{
+  "version": "2.1.5",
   "url": "VYRAN-Windows.zip",
-  "sha256": "f9afeb7de700310b540b53030372dbe897094909fb1c11ed131ea1cc9d9d4432",
-  "size": 78911974,
-  "notes": "Play tab: full-screen artwork background, cards visible without scrolling.",
-  "publishedAt": "2026-12-25T04:00:00Z"
+  "sha256": "6958bf37ae28cdfba7ca722c8801b45e924c39faa9d4d1e72bf7e62ad85b633c",
+  "size": 78912198,
+  "notes": "Polished Play tab: dimmer background, smaller cards, cleaner layout.",
+  "publishedAt": "2026-12-25T05:00:00Z"
 }
