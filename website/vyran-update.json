@@ -1,8 +1,8 @@
 {
-  "version": "2.1.9",
+  "version": "2.2.0",
   "url": "VYRAN-Windows.zip",
-  "sha256": "668b5c1f277af725b27eb4f46e0c625a924f37a756c01e556cb7024442841751",
-  "size": 78966036,
-  "notes": "Fix: Modrinth mods now persist and download on launch.",
-  "publishedAt": "2026-12-25T11:01:00Z"
+  "sha256": "abbced0e5322c6709c005b961edfe221cdd5b949e8b81fea6b689c2be3fb1f62",
+  "size": 78966075,
+  "notes": "Modrinth search now filters by game version to avoid incompatible mods.",
+  "publishedAt": "2026-12-25T11:12:00Z"
 }

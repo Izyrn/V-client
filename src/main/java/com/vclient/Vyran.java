@@ -579,10 +579,11 @@ public final class Vyran extends Application implements FeatureHost {
             searchResults.getChildren().clear();
             executor.execute(() -> {
                 try {
-                    String ver = settings.version();
+                    String ver = settings.version().isEmpty() ? "1.21.11" : settings.version();
                     String encoded = java.net.URLEncoder.encode(q, java.nio.charset.StandardCharsets.UTF_8);
+                    String verEnc = java.net.URLEncoder.encode("[\"versions:" + ver + "\"]", java.nio.charset.StandardCharsets.UTF_8);
                     JsonNode hits = Http.getJson("https://api.modrinth.com/v2/search?query=" + encoded +
-                            "&facets=[[%22categories:fabric%22],[%22project_type:mod%22]]&limit=8").path("hits");
+                            "&facets=[[%22categories:fabric%22],[%22project_type:mod%22]," + verEnc + "]&limit=8").path("hits");
                     Platform.runLater(() -> {
                         searchStatus.setText(hits.size() + " results");
                         for (JsonNode hit : hits) {
