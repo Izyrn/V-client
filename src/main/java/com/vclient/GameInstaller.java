@@ -282,7 +282,12 @@ final class GameInstaller {
         // at once never rewrites files a running game has open, and game/mods stays the player's own.
         Path boostDir = root.resolve("boost-mods").resolve(game);
         Boost.cleanOldSharedMods(gameDir.resolve("mods"));
-        Boost.installMods(boostDir, game, settings.enabledMods(), log);
+        List<String> mods = new ArrayList<>(settings.enabledMods());
+        if (account.elyBy()) {
+            mods.remove("secureskins");
+            log.accept("Ely.by account: disabled SecureSkins (blocks non-Mojang skins)");
+        }
+        Boost.installMods(boostDir, game, mods, log);
         Boost.firstRunOptions(gameDir, settings);
         Boost.patchPolyPlusConfig(gameDir);
         installVyranMod(boostDir, game);
