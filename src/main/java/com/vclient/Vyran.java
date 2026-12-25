@@ -408,22 +408,23 @@ public final class Vyran extends Application implements FeatureHost {
                     "-fx-background-radius: 0 0 8 8;");
 
             StackPane thumb = new StackPane();
-            thumb.setPrefHeight(80);
-            thumb.setMinHeight(80);
+            thumb.setPrefHeight(100);
+            thumb.setMinHeight(100);
+            thumb.setMaxHeight(100);
             thumb.setStyle("-fx-background-color: #1a1a1a; -fx-background-radius: 8 8 0 0;");
             var imgRes = Vyran.class.getResource(images[i]);
             if (imgRes != null) {
-                ImageView iv = new ImageView(new Image(imgRes.toExternalForm(), 260, 80, false, true));
-                iv.setFitWidth(260);
-                iv.setFitHeight(80);
-                iv.setPreserveRatio(false);
+                ImageView iv = new ImageView(new Image(imgRes.toExternalForm(), 0, 0, true, true));
+                iv.setPreserveRatio(true);
                 iv.setSmooth(true);
-                javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle(260, 80);
+                iv.fitWidthProperty().bind(thumb.widthProperty());
+                javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle();
                 clip.setArcWidth(16);
                 clip.setArcHeight(16);
-                iv.setClip(clip);
-                iv.fitWidthProperty().bind(thumb.widthProperty());
                 clip.widthProperty().bind(thumb.widthProperty());
+                clip.setHeight(100);
+                iv.setClip(clip);
+                thumb.setAlignment(Pos.TOP_CENTER);
                 thumb.getChildren().add(iv);
             }
 
