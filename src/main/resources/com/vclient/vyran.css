@@ -56,6 +56,19 @@
 .cta:pressed { -fx-background-color: -accent-dark; }
 .cta:disabled { -fx-opacity: 0.55; }
 .cta.big { -fx-font-family: "Silkscreen"; -fx-font-size: 26px; -fx-padding: 12 44 12 44; }
+.launch-btn {
+    -fx-background-color: #4CAF50;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-font-size: 15px;
+    -fx-padding: 10 32 10 32;
+    -fx-background-radius: 8;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(76,175,80,0.3), 16, 0, 0, 0);
+}
+.launch-btn:hover { -fx-background-color: #5CBF60; -fx-effect: dropshadow(gaussian, rgba(76,175,80,0.45), 20, 0, 0, 0); }
+.launch-btn:pressed { -fx-background-color: #43A047; }
+.launch-btn:disabled { -fx-opacity: 0.55; }
 .ghost {
     -fx-background-color: transparent;
     -fx-border-color: #3A3A3A;
@@ -69,10 +82,14 @@
 /* Hero */
 .hero {
     -fx-background-color:
-        radial-gradient(center 78% 30%, radius 60%, rgba(255,170,30,0.35), transparent),
-        linear-gradient(to bottom, #1A1206 0%, #0A0A0A 85%);
-    -fx-padding: 56 48 40 48;
+        radial-gradient(center 60% 25%, radius 55%, rgba(60,140,50,0.2), transparent),
+        radial-gradient(center 30% 70%, radius 50%, rgba(255,199,44,0.08), transparent),
+        linear-gradient(to bottom, #162010 0%, #0d0d0d 80%);
+    -fx-padding: 80 48 24 48;
 }
+.hero-ver { -fx-font-weight: 900; -fx-font-size: 72px; -fx-text-fill: white; }
+.hero-fabric { -fx-font-weight: 700; -fx-font-size: 36px; -fx-text-fill: rgba(255,255,255,0.4); -fx-padding: 22 0 0 0; }
+.hero-tagline { -fx-font-size: 14px; -fx-text-fill: rgba(255,255,255,0.35); -fx-padding: 0 0 16 0; }
 .headline { -fx-font-family: "Silkscreen"; -fx-font-weight: bold; -fx-font-size: 68px; -fx-text-fill: -text; }
 .headline.accent { -fx-text-fill: -accent; }
 .lead { -fx-font-size: 16px; -fx-text-fill: #D6D6D6; -fx-wrap-text: true; }
@@ -93,7 +110,19 @@
 .progress-bar > .bar { -fx-background-color: -accent; -fx-background-radius: 0; -fx-padding: 3; }
 .progress-bar > .track { -fx-background-color: #1E1E1E; -fx-background-radius: 0; }
 
-/* Stat tiles */
+/* Version cards */
+.v-card {
+    -fx-background-color: #161616;
+    -fx-border-color: rgba(255,255,255,0.06);
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-cursor: hand;
+}
+.v-card:hover { -fx-border-color: rgba(255,255,255,0.15); -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.3), 8, 0, 0, 2); }
+.v-card-active { -fx-border-color: -accent; }
+.v-card-active:hover { -fx-border-color: -accent; }
+
+/* Stat tiles (legacy) */
 .tile {
     -fx-background-color: linear-gradient(to bottom, #1A1A1A, #111111);
     -fx-border-color: -line;

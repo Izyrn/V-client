@@ -1,8 +1,8 @@
 ﻿{
-  "version": "2.1.0",
+  "version": "2.1.1",
   "url": "VYRAN-Windows.zip",
-  "sha256": "af87bfd245c3d312d2d55f0bd8f86a6a4f078d130df8bde7d1772723efd75414",
-  "size": 78614223,
-  "notes": "New launcher home page, 1.21.11 mod fix with DNS bypass.",
-  "publishedAt": "2026-12-25T00:00:00Z"
+  "sha256": "3d5796c66b9bc435685e6973aba882206e254112fd0c240ed61320a41e70c100",
+  "size": 78614696,
+  "notes": "Redesigned Play tab: version cards, green Launch button, modern layout.",
+  "publishedAt": "2026-12-25T01:00:00Z"
 }

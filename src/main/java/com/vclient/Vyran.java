@@ -305,74 +305,98 @@ public final class Vyran extends Application implements FeatureHost {
     // ---------------------------------------------------------------- Play
 
     private Node playPage() {
-        Label line1 = new Label("UNCAP");
-        line1.getStyleClass().add("headline");
-        Label line2 = new Label("YOUR FRAMES.");
-        line2.getStyleClass().addAll("headline", "accent");
-        Label lead = new Label(Boost.MODS.size() + " Boost mods: Sodium, Lithium, Polyfrost and more, set up for you. "
-                + "V-Sync off, the right GPU, tuned Java flags. Pick a version and play.");
-        lead.getStyleClass().add("lead");
-        lead.setMaxWidth(560);
-        lead.setWrapText(true);
-        lead.setMinHeight(Region.USE_PREF_SIZE);
+        Label verNum = new Label(versions.getValue() != null ? versions.getValue() : settings.version());
+        verNum.getStyleClass().add("hero-ver");
+        Label verFabric = new Label("Fabric");
+        verFabric.getStyleClass().add("hero-fabric");
+        HBox verRow = new HBox(14, verNum, verFabric);
+        verRow.setAlignment(Pos.BOTTOM_LEFT);
 
-        versions.setPrefWidth(180);
+        Label tagline = new Label("Performance unlocked");
+        tagline.getStyleClass().add("hero-tagline");
+
+        versions.setPrefWidth(0);
+        versions.setMaxWidth(0);
+        versions.setVisible(false);
+        versions.setManaged(false);
         versions.setOnAction(e -> {
             String v = versions.getValue();
             if (v != null && !v.equals(settings.version())) {
                 settings = settings.withVersion(v);
                 saveSettings();
+                verNum.setText(v);
+                refreshVersionCards();
             }
         });
-        play.getStyleClass().setAll("button", "cta", "big");
+
+        play.getStyleClass().setAll("button", "launch-btn");
+        play.setText("\u25B6  Launch");
         play.setOnAction(e -> launch(false));
         play.setDisable(running);
-        Button boost = new Button("Boost settings");
-        boost.getStyleClass().add("ghost");
-        boost.setOnAction(e -> show("Boost"));
-        Button test = new Button("FPS test");
-        test.getStyleClass().add("ghost");
-        test.setOnAction(e -> launch(true));
-        test.disableProperty().bind(play.disableProperty());
-        HBox actions = new HBox(14, versions, play, boost, test);
-        actions.setAlignment(Pos.CENTER_LEFT);
 
-        progress.setMaxWidth(560);
-        progress.setPrefHeight(6);
+        progress.setMaxWidth(400);
+        progress.setPrefHeight(4);
         status.getStyleClass().add("muted");
 
-        VBox text = new VBox(0, line1, line2);
-        VBox hero = new VBox(22, text, lead, actions, new VBox(8, progress, status));
+        Region spacer = new Region();
+        VBox.setVgrow(spacer, Priority.ALWAYS);
+
+        VBox hero = new VBox(10, verRow, tagline, play, new VBox(6, progress, status), spacer);
         hero.getStyleClass().add("hero");
         VBox.setVgrow(hero, Priority.ALWAYS);
 
-        HBox tiles = new HBox(12,
-                tile("ON BY DEFAULT", Boost.MODS.size() + " BOOST\nMODS"),
-                tile("NO FRAME CAP", "V-SYNC\nOFF"),
-                tile("LAPTOPS TOO", "DEDICATED\nGPU"),
-                tile("FROM .MINECRAFT", "FAST\nINSTALLS"));
-        tiles.setPadding(new Insets(0, 48, 32, 48));
-        tiles.getChildren().forEach(t -> HBox.setHgrow(t, Priority.ALWAYS));
+        versionCards.setPadding(new Insets(0, 32, 20, 32));
+        versionCards.setSpacing(12);
+        refreshVersionCards();
 
         Label credits = new Label("Credits to OneClient");
         credits.getStyleClass().add("muted");
-        credits.setStyle("-fx-font-size: 10; -fx-opacity: 0.5; -fx-padding: 0 0 8 16;");
+        credits.setStyle("-fx-font-size: 10; -fx-opacity: 0.4; -fx-padding: 0 0 6 32;");
 
-        VBox page = new VBox(hero, tiles, credits);
-        page.setStyle("-fx-background-color: linear-gradient(to bottom, #1A1206, #0A0A0A);");
+        VBox page = new VBox(hero, versionCards, credits);
+        page.setStyle("-fx-background-color: linear-gradient(to bottom, #162010, #0d0d0d);");
         return page;
     }
 
-    private static Node tile(String top, String big) {
-        Label a = new Label(top);
-        a.getStyleClass().add("tile-top");
-        Label b = new Label(big);
-        b.getStyleClass().add("tile-big");
-        VBox tile = new VBox(a, b);
-        tile.getStyleClass().add("tile");
-        tile.setMaxWidth(Double.MAX_VALUE);
-        tile.setPrefHeight(130);
-        return tile;
+    private final HBox versionCards = new HBox();
+
+    private void refreshVersionCards() {
+        versionCards.getChildren().clear();
+        String current = versions.getValue() != null ? versions.getValue() : settings.version();
+        String[] showcase = {"26.4", "26.2", "1.21.11", "1.20.1"};
+        String[] labels = {"Latest", "Stable", "Classic", "Legacy"};
+        String[] hues = {"#1e3d1a", "#1a2d3e", "#3e2d1a", "#2d1a3e"};
+        for (int i = 0; i < showcase.length; i++) {
+            String ver = showcase[i];
+            String label = labels[i];
+            String hue = hues[i];
+            boolean active = ver.equals(current);
+
+            Label vName = new Label(ver + " Fabric");
+            vName.setStyle("-fx-font-weight: bold; -fx-font-size: 13; -fx-text-fill: white;");
+            Label vTag = new Label(label);
+            vTag.setStyle("-fx-font-size: 11; -fx-text-fill: rgba(255,255,255,0.35);");
+            VBox info = new VBox(1, vName, vTag);
+            info.setStyle("-fx-padding: 10 12; -fx-background-color: #161616;");
+
+            Region thumb = new Region();
+            thumb.setPrefHeight(90);
+            thumb.setStyle("-fx-background-color: linear-gradient(to bottom right, " + hue + ", #0d0d0d);");
+
+            VBox card = new VBox(thumb, info);
+            card.getStyleClass().add("v-card");
+            if (active) card.getStyleClass().add("v-card-active");
+            card.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(card, Priority.ALWAYS);
+            final String fv = ver;
+            card.setOnMouseClicked(e -> {
+                if (versions.getItems().contains(fv)) {
+                    versions.setValue(fv);
+                }
+            });
+            card.setCursor(javafx.scene.Cursor.HAND);
+            versionCards.getChildren().add(card);
+        }
     }
 
     private void loadVersions() {
