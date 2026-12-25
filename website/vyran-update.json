@@ -1,8 +1,8 @@
 {
-  "version": "2.2.1",
+  "version": "2.2.2",
   "url": "VYRAN-Windows.zip",
-  "sha256": "130681de0c43bddb4c31cc84b0c6124ccc09661c70bb990d5405b592b26a50f9",
-  "size": 78968429,
-  "notes": "Fix update zip structure and version card clicking.",
-  "publishedAt": "2026-12-25T11:22:00Z"
+  "sha256": "e6d09392355cf4637b969f503710fe72fbe47559008a1c32534ec204dfae8b84",
+  "size": 78968424,
+  "notes": "Fix update loop, Modrinth search, version switching.",
+  "publishedAt": "2026-12-25T11:32:00Z"
 }
