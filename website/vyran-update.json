@@ -1,8 +1,8 @@
 {
-  "version": "2.1.6",
+  "version": "2.1.7",
   "url": "VYRAN-Windows.zip",
-  "sha256": "13deb85ab2e76d51eb484a9ecee7d41e9d7ea90d6f4e02a28c2fd6874950b8f5",
-  "size": 78964162,
-  "notes": "Better artwork: wide Minecraft banners on Play tab cards.",
-  "publishedAt": "2026-12-25T10:26:00Z"
+  "sha256": "3d942c6f6cab2481425d751400c90396f20888b4033783e55e2688574c8ec286",
+  "size": 78964201,
+  "notes": "Scrollable version cards on Play tab.",
+  "publishedAt": "2026-12-25T10:38:00Z"
 }

@@ -351,10 +351,17 @@ public final class Vyran extends Application implements FeatureHost {
             heroImg.setOpacity(0.55);
         }
 
-        // Version cards
+        // Version cards in a horizontal scroll pane
         versionCards.setPadding(new Insets(0));
         versionCards.setSpacing(10);
         refreshVersionCards();
+
+        javafx.scene.control.ScrollPane cardScroll = new javafx.scene.control.ScrollPane(versionCards);
+        cardScroll.setHbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.NEVER);
+        cardScroll.setVbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.NEVER);
+        cardScroll.setFitToHeight(true);
+        cardScroll.setPannable(true);
+        cardScroll.setStyle("-fx-background: transparent; -fx-background-color: transparent;");
 
         Label credits = new Label("Credits to OneClient");
         credits.setStyle("-fx-font-size: 10; -fx-text-fill: rgba(255,255,255,0.2); -fx-padding: 6 0 10 0;");
@@ -366,7 +373,7 @@ public final class Vyran extends Application implements FeatureHost {
         VBox statusRow = new VBox(4, progress, status);
         statusRow.setPadding(new Insets(0, 0, 14, 0));
 
-        VBox overlay = new VBox(spacer, verRow, tagline, play, statusRow, versionCards, credits);
+        VBox overlay = new VBox(spacer, verRow, tagline, play, statusRow, cardScroll, credits);
         overlay.setSpacing(4);
         overlay.setPadding(new Insets(0, 36, 0, 36));
 
@@ -431,8 +438,8 @@ public final class Vyran extends Application implements FeatureHost {
             VBox card = new VBox(thumb, info);
             card.getStyleClass().add("v-card");
             if (active) card.getStyleClass().add("v-card-active");
-            card.setMaxWidth(Double.MAX_VALUE);
-            HBox.setHgrow(card, Priority.ALWAYS);
+            card.setPrefWidth(240);
+            card.setMinWidth(240);
             final String fv = ver;
             card.setOnMouseClicked(e -> {
                 if (versions.getItems().contains(fv)) {
