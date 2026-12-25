@@ -1,8 +1,8 @@
 {
-  "version": "2.1.7",
+  "version": "2.1.8",
   "url": "VYRAN-Windows.zip",
-  "sha256": "3d942c6f6cab2481425d751400c90396f20888b4033783e55e2688574c8ec286",
-  "size": 78964201,
-  "notes": "Scrollable version cards on Play tab.",
-  "publishedAt": "2026-12-25T10:38:00Z"
+  "sha256": "1fe4890bf48381db3b8212679a6fecf581f4cc70e96d513411a5520d7edd2924",
+  "size": 78966362,
+  "notes": "Search Modrinth for mods directly from the Boost tab.",
+  "publishedAt": "2026-12-25T10:48:00Z"
 }

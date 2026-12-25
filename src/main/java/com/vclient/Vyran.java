@@ -24,6 +24,7 @@ import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import com.fasterxml.jackson.databind.JsonNode;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -560,6 +561,73 @@ public final class Vyran extends Application implements FeatureHost {
         Label lead = new Label("Everything here is on by default. Changes apply the next time you press Play.");
         lead.getStyleClass().add("muted");
 
+        // Modrinth search
+        TextField searchField = new TextField();
+        searchField.setPromptText("Search Modrinth for mods...");
+        searchField.setStyle("-fx-background-color: #1a1a1a; -fx-text-fill: white; -fx-prompt-text-fill: #666; " +
+                "-fx-background-radius: 6; -fx-padding: 8 12; -fx-font-size: 13;");
+        searchField.setMaxWidth(Double.MAX_VALUE);
+        VBox searchResults = new VBox(6);
+        searchResults.setStyle("-fx-padding: 4 0 12 0;");
+        Label searchStatus = new Label("");
+        searchStatus.getStyleClass().add("muted");
+
+        searchField.setOnAction(e -> {
+            String q = searchField.getText().trim();
+            if (q.isEmpty()) return;
+            searchStatus.setText("Searching...");
+            searchResults.getChildren().clear();
+            executor.execute(() -> {
+                try {
+                    String ver = settings.version();
+                    String encoded = java.net.URLEncoder.encode(q, java.nio.charset.StandardCharsets.UTF_8);
+                    JsonNode hits = Http.getJson("https://api.modrinth.com/v2/search?query=" + encoded +
+                            "&facets=[[%22categories:fabric%22],[%22project_type:mod%22]]&limit=8").path("hits");
+                    Platform.runLater(() -> {
+                        searchStatus.setText(hits.size() + " results");
+                        for (JsonNode hit : hits) {
+                            String slug = hit.path("slug").asText();
+                            String name = hit.path("title").asText();
+                            String desc = hit.path("description").asText();
+                            int dl = hit.path("downloads").asInt();
+                            String dlStr = dl > 1_000_000 ? (dl / 1_000_000) + "M" : dl > 1_000 ? (dl / 1_000) + "K" : String.valueOf(dl);
+                            Label rName = new Label(name);
+                            rName.setStyle("-fx-font-weight: bold; -fx-font-size: 12; -fx-text-fill: white;");
+                            Label rDesc = new Label(desc);
+                            rDesc.setStyle("-fx-font-size: 11; -fx-text-fill: #999;");
+                            rDesc.setWrapText(true);
+                            Label rDl = new Label(dlStr + " downloads");
+                            rDl.setStyle("-fx-font-size: 10; -fx-text-fill: #666;");
+                            VBox info = new VBox(2, rName, rDesc, rDl);
+                            HBox.setHgrow(info, Priority.ALWAYS);
+                            boolean alreadyAdded = settings.enabledMods().contains(slug) ||
+                                    Boost.MODS.stream().anyMatch(m -> m.slug().equals(slug));
+                            Button addBtn = new Button(alreadyAdded ? "Added" : "+ Add");
+                            addBtn.setDisable(alreadyAdded);
+                            addBtn.setStyle("-fx-background-color: " + (alreadyAdded ? "#333" : "#4CAF50") +
+                                    "; -fx-text-fill: white; -fx-background-radius: 4; -fx-font-size: 11; -fx-cursor: hand;");
+                            addBtn.setOnAction(ev -> {
+                                List<String> mods = new ArrayList<>(settings.enabledMods());
+                                if (!mods.contains(slug)) { mods.add(slug); settings = settings.withMods(mods); saveSettings(); }
+                                addBtn.setText("Added");
+                                addBtn.setDisable(true);
+                                addBtn.setStyle("-fx-background-color: #333; -fx-text-fill: white; -fx-background-radius: 4; -fx-font-size: 11;");
+                            });
+                            HBox resultRow = new HBox(10, info, addBtn);
+                            resultRow.setAlignment(Pos.CENTER_LEFT);
+                            resultRow.setStyle("-fx-background-color: #1a1a1a; -fx-padding: 10; -fx-background-radius: 6;");
+                            searchResults.getChildren().add(resultRow);
+                        }
+                    });
+                } catch (Exception ex) {
+                    Platform.runLater(() -> searchStatus.setText("Search failed: " + ex.getMessage()));
+                }
+            });
+        });
+
+        VBox searchBox = new VBox(6, searchField, searchStatus, searchResults);
+        searchBox.setStyle("-fx-padding: 0 0 16 0;");
+
         VBox rows = new VBox();
         List<String> enabled = new ArrayList<>(settings.enabledMods());
         int i = 1;
@@ -575,7 +643,7 @@ public final class Vyran extends Application implements FeatureHost {
             rows.getChildren().add(row(i++, mod.label(), mod.about(), box));
         }
 
-        VBox page = new VBox(title, lead, rows);
+        VBox page = new VBox(title, lead, searchBox, rows);
         page.getStyleClass().add("page");
         return page;
     }
