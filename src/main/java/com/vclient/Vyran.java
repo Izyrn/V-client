@@ -22,6 +22,8 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -304,12 +306,14 @@ public final class Vyran extends Application implements FeatureHost {
 
     // ---------------------------------------------------------------- Play
 
+    private Label heroVerNum;
+
     private Node playPage() {
-        Label verNum = new Label(versions.getValue() != null ? versions.getValue() : settings.version());
-        verNum.getStyleClass().add("hero-ver");
+        heroVerNum = new Label(versions.getValue() != null ? versions.getValue() : settings.version());
+        heroVerNum.getStyleClass().add("hero-ver");
         Label verFabric = new Label("Fabric");
         verFabric.getStyleClass().add("hero-fabric");
-        HBox verRow = new HBox(14, verNum, verFabric);
+        HBox verRow = new HBox(14, heroVerNum, verFabric);
         verRow.setAlignment(Pos.BOTTOM_LEFT);
 
         Label tagline = new Label("Performance unlocked");
@@ -324,7 +328,7 @@ public final class Vyran extends Application implements FeatureHost {
             if (v != null && !v.equals(settings.version())) {
                 settings = settings.withVersion(v);
                 saveSettings();
-                verNum.setText(v);
+                heroVerNum.setText(v);
                 refreshVersionCards();
             }
         });
@@ -338,14 +342,26 @@ public final class Vyran extends Application implements FeatureHost {
         progress.setPrefHeight(4);
         status.getStyleClass().add("muted");
 
-        Region spacer = new Region();
-        VBox.setVgrow(spacer, Priority.ALWAYS);
+        // Hero background image
+        ImageView heroImg = new ImageView();
+        var heroRes = Vyran.class.getResource("card-hero.jpg");
+        if (heroRes != null) {
+            heroImg.setImage(new Image(heroRes.toExternalForm(), 1200, 600, false, true));
+            heroImg.setFitWidth(1200);
+            heroImg.setFitHeight(600);
+            heroImg.setPreserveRatio(false);
+            heroImg.setOpacity(0.35);
+        }
 
-        VBox hero = new VBox(10, verRow, tagline, play, new VBox(6, progress, status), spacer);
-        hero.getStyleClass().add("hero");
+        VBox heroOverlay = new VBox(10, verRow, tagline, play, new VBox(6, progress, status));
+        heroOverlay.getStyleClass().add("hero");
+        VBox.setVgrow(heroOverlay, Priority.ALWAYS);
+
+        StackPane hero = new StackPane(heroImg, heroOverlay);
+        hero.setStyle("-fx-background-color: #0d0d0d;");
         VBox.setVgrow(hero, Priority.ALWAYS);
 
-        versionCards.setPadding(new Insets(0, 32, 20, 32));
+        versionCards.setPadding(new Insets(0, 32, 16, 32));
         versionCards.setSpacing(12);
         refreshVersionCards();
 
@@ -354,7 +370,7 @@ public final class Vyran extends Application implements FeatureHost {
         credits.setStyle("-fx-font-size: 10; -fx-opacity: 0.4; -fx-padding: 0 0 6 32;");
 
         VBox page = new VBox(hero, versionCards, credits);
-        page.setStyle("-fx-background-color: linear-gradient(to bottom, #162010, #0d0d0d);");
+        page.setStyle("-fx-background-color: #0d0d0d;");
         return page;
     }
 
@@ -365,11 +381,10 @@ public final class Vyran extends Application implements FeatureHost {
         String current = versions.getValue() != null ? versions.getValue() : settings.version();
         String[] showcase = {"26.4", "26.2", "1.21.11", "1.20.1"};
         String[] labels = {"Latest", "Stable", "Classic", "Legacy"};
-        String[] hues = {"#1e3d1a", "#1a2d3e", "#3e2d1a", "#2d1a3e"};
+        String[] images = {"card-26.4.jpg", "card-26.2.jpg", "card-1.21.jpg", "card-1.20.jpg"};
         for (int i = 0; i < showcase.length; i++) {
             String ver = showcase[i];
             String label = labels[i];
-            String hue = hues[i];
             boolean active = ver.equals(current);
 
             Label vName = new Label(ver + " Fabric");
@@ -377,11 +392,22 @@ public final class Vyran extends Application implements FeatureHost {
             Label vTag = new Label(label);
             vTag.setStyle("-fx-font-size: 11; -fx-text-fill: rgba(255,255,255,0.35);");
             VBox info = new VBox(1, vName, vTag);
-            info.setStyle("-fx-padding: 10 12; -fx-background-color: #161616;");
+            info.setStyle("-fx-padding: 10 12; -fx-background-color: #161616; " +
+                    "-fx-background-radius: 0 0 10 10;");
 
-            Region thumb = new Region();
-            thumb.setPrefHeight(90);
-            thumb.setStyle("-fx-background-color: linear-gradient(to bottom right, " + hue + ", #0d0d0d);");
+            StackPane thumb = new StackPane();
+            thumb.setPrefHeight(100);
+            thumb.setMinHeight(100);
+            thumb.setStyle("-fx-background-radius: 10 10 0 0;");
+            var imgRes = Vyran.class.getResource(images[i]);
+            if (imgRes != null) {
+                ImageView iv = new ImageView(new Image(imgRes.toExternalForm(), 280, 100, false, true));
+                iv.setFitWidth(280);
+                iv.setFitHeight(100);
+                iv.setPreserveRatio(false);
+                iv.setSmooth(true);
+                thumb.getChildren().add(iv);
+            }
 
             VBox card = new VBox(thumb, info);
             card.getStyleClass().add("v-card");

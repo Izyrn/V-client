@@ -1,8 +1,8 @@
 ﻿{
-  "version": "2.1.1",
+  "version": "2.1.2",
   "url": "VYRAN-Windows.zip",
-  "sha256": "3d5796c66b9bc435685e6973aba882206e254112fd0c240ed61320a41e70c100",
-  "size": 78614696,
-  "notes": "Redesigned Play tab: version cards, green Launch button, modern layout.",
-  "publishedAt": "2026-12-25T01:00:00Z"
+  "sha256": "28ba9e6cb53765968e768c8c5e08b52e422115e15b9dda635ceec224b940c152",
+  "size": 78911736,
+  "notes": "Minecraft artwork on Play tab: hero background and version card images from Mojang.",
+  "publishedAt": "2026-12-25T02:00:00Z"
 }
