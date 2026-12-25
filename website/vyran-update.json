@@ -1,8 +1,8 @@
 ﻿{
-  "version": "2.0.9",
+  "version": "2.1.0",
   "url": "VYRAN-Windows.zip",
-  "sha256": "576ddc617ef52fbbd18c9f7428e896866894d04c67c72f186966609d1cb7ae64",
-  "size": 78614221,
-  "notes": "In-game DNS-over-HTTPS: blocked servers like play.desertiamc.fun now connect through secure DNS.",
-  "publishedAt": "2026-12-24T23:07:00Z"
+  "sha256": "af87bfd245c3d312d2d55f0bd8f86a6a4f078d130df8bde7d1772723efd75414",
+  "size": 78614223,
+  "notes": "New launcher home page, 1.21.11 mod fix with DNS bypass.",
+  "publishedAt": "2026-12-25T00:00:00Z"
 }
