@@ -628,8 +628,18 @@ public final class Vyran extends Application implements FeatureHost {
         VBox searchBox = new VBox(6, searchField, searchStatus, searchResults);
         searchBox.setStyle("-fx-padding: 0 0 16 0;");
 
+        // Filter field for installed mods
+        TextField filterField = new TextField();
+        filterField.setPromptText("Filter installed mods...");
+        filterField.setStyle("-fx-background-color: #1a1a1a; -fx-text-fill: white; -fx-prompt-text-fill: #666; " +
+                "-fx-background-radius: 6; -fx-padding: 8 12; -fx-font-size: 13;");
+        filterField.setMaxWidth(Double.MAX_VALUE);
+
         VBox rows = new VBox();
         List<String> enabled = new ArrayList<>(settings.enabledMods());
+
+        record ModRow(Boost.Mod mod, Node node) {}
+        List<ModRow> allModRows = new ArrayList<>();
         int i = 1;
         for (Boost.Mod mod : Boost.MODS) {
             CheckBox box = new CheckBox();
@@ -640,10 +650,27 @@ public final class Vyran extends Application implements FeatureHost {
                 settings = settings.withMods(enabled);
                 saveSettings();
             });
-            rows.getChildren().add(row(i++, mod.label(), mod.about(), box));
+            Node r = row(i++, mod.label(), mod.about(), box);
+            allModRows.add(new ModRow(mod, r));
+            rows.getChildren().add(r);
         }
 
-        VBox page = new VBox(title, lead, searchBox, rows);
+        filterField.textProperty().addListener((obs, old, text) -> {
+            String q = text.trim().toLowerCase();
+            rows.getChildren().clear();
+            for (ModRow mr : allModRows) {
+                if (q.isEmpty() || mr.mod().label().toLowerCase().contains(q)
+                        || mr.mod().about().toLowerCase().contains(q)
+                        || mr.mod().slug().toLowerCase().contains(q)) {
+                    rows.getChildren().add(mr.node());
+                }
+            }
+        });
+
+        VBox filterBox = new VBox(6, filterField);
+        filterBox.setStyle("-fx-padding: 0 0 8 0;");
+
+        VBox page = new VBox(title, lead, searchBox, filterBox, rows);
         page.getStyleClass().add("page");
         return page;
     }
