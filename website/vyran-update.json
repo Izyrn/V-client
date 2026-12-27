@@ -1,8 +1,8 @@
 {
-  "version": "2.2.2",
+  "version": "2.3.1",
   "url": "VYRAN-Windows.zip",
-  "sha256": "e6d09392355cf4637b969f503710fe72fbe47559008a1c32534ec204dfae8b84",
-  "size": 78968424,
-  "notes": "Fix update loop, Modrinth search, version switching.",
-  "publishedAt": "2026-12-25T11:32:00Z"
+  "sha256": "8b49003692d33f30d26bfc8cead36b7d91321fa0fe413469b5848364882720bf",
+  "size": 78977993,
+  "notes": "Filter installed mods in Boost tab.",
+  "publishedAt": "2026-12-27T11:45:00Z"
 }
