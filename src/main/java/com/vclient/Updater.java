@@ -62,7 +62,7 @@ final class Updater {
      */
     static void install(Release release, DoubleConsumer progress) throws IOException, InterruptedException {
         Path app = appDir();
-        if (app == null) throw new IOException("Updates install only in the downloaded VYRAN app, not when running from source.");
+        if (app == null) throw new IOException("Updates install only in the downloaded VYRANS app, not when running from source.");
         Path work = Vyran.HOME.resolve("update");
         Path zip = work.resolve("VYRAN-" + release.version() + ".zip");
         Path staged = work.resolve("staged-" + release.version());
@@ -85,7 +85,7 @@ final class Updater {
         Path newApp = staged.resolve("VYRAN");
         if (!Files.isRegularFile(newApp.resolve("VYRAN.exe")) || !Files.isDirectory(newApp.resolve("app"))
                 || !Files.isDirectory(newApp.resolve("runtime"))) {
-            throw new IOException("Update zip does not contain a VYRAN app");
+            throw new IOException("Update zip does not contain a VYRANS app");
         }
         progress.accept(0.9);
 

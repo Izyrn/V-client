@@ -97,7 +97,7 @@ public final class Vyran extends Application implements FeatureHost {
         Scene scene = new Scene(root, 1180, 740);
         scene.getStylesheets().add(Vyran.class.getResource("vyran.css").toExternalForm());
         stage.setScene(scene);
-        stage.setTitle("VYRAN");
+        stage.setTitle("VYRANS");
         stage.setMinWidth(960);
         stage.setMinHeight(620);
         var icon = Vyran.class.getResourceAsStream("vyran.png");
@@ -121,7 +121,7 @@ public final class Vyran extends Application implements FeatureHost {
     private void checkForUpdate() {
         checkForUpdateOnce();
         java.util.concurrent.ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread t = new Thread(r, "VYRAN update check");
+            Thread t = new Thread(r, "VYRANS update check");
             t.setDaemon(true);
             return t;
         });
@@ -134,10 +134,10 @@ public final class Vyran extends Application implements FeatureHost {
             try {
                 Updater.Release release = Updater.check();
                 if (release == null) {
-                    log("VYRAN " + VERSION + " is up to date");
+                    log("VYRANS " + VERSION + " is up to date");
                     return;
                 }
-                log("VYRAN " + release.version() + " is available (you have " + VERSION + ")");
+                log("VYRANS " + release.version() + " is available (you have " + VERSION + ")");
                 Platform.runLater(() -> offerUpdate(release));
             } catch (Exception e) {
                 log("Update check failed: " + e.getMessage());
@@ -153,7 +153,7 @@ public final class Vyran extends Application implements FeatureHost {
         if (Updater.appDir() != null && !Boolean.getBoolean("vyran.noAutoUpdate")) {
             if (running) {
                 pendingUpdate = release;
-                log("VYRAN " + release.version() + " will install when Minecraft closes");
+                log("VYRANS " + release.version() + " will install when Minecraft closes");
             } else {
                 installUpdate(release);
             }
@@ -176,7 +176,7 @@ public final class Vyran extends Application implements FeatureHost {
             return;
         }
         if (Updater.appDir() == null) {
-            alert("VYRAN " + release.version() + " is out. You are running VYRAN from source, so download it from the website.");
+            alert("VYRANS " + release.version() + " is out. You are running VYRANS from source, so download it from the website.");
             return;
         }
         if (updating) return;
@@ -184,11 +184,11 @@ public final class Vyran extends Application implements FeatureHost {
         pendingUpdate = null;
         updateButton.setDisable(true);
         updateButton.setText("Updating...");
-        status.setText("Updating VYRAN to " + release.version() + "...");
+        status.setText("Updating VYRANS to " + release.version() + "...");
         executor.execute(() -> {
             try {
                 Updater.install(release, f -> Platform.runLater(() -> updateButton.setText("Updating " + Math.round(f * 100) + "%")));
-                log("Update ready, restarting VYRAN");
+                log("Update ready, restarting VYRANS");
                 Platform.runLater(() -> {
                     Platform.exit();
                     System.exit(0);
@@ -245,7 +245,7 @@ public final class Vyran extends Application implements FeatureHost {
     private Node topBar() {
         Region mark = new Region();
         mark.getStyleClass().add("logo-mark");
-        Label logo = new Label("VYRAN");
+        Label logo = new Label("VYRANS");
         logo.getStyleClass().add("logo");
         HBox brand = new HBox(10, mark, logo);
         brand.setAlignment(Pos.CENTER_LEFT);
@@ -276,7 +276,7 @@ public final class Vyran extends Application implements FeatureHost {
     }
 
     private Node footer() {
-        Label left = new Label("VYRAN " + VERSION + "  ·  Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.");
+        Label left = new Label("VYRANS " + VERSION + "  ·  Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.");
         HBox box = new HBox(left);
         box.getStyleClass().add("footer");
         return box;
@@ -867,7 +867,7 @@ public final class Vyran extends Application implements FeatureHost {
             if (sel >= 0) { settings = settings.withRuntime(Settings.RUNTIMES.get(sel)); saveSettings(); }
         });
         rows.getChildren().add(row(i++, "Java Runtime",
-                "Which Java to use for the game. VYRAN Official is recommended.", runtimeBox));
+                "Which Java to use for the game. VYRANS Official is recommended.", runtimeBox));
 
         CheckBox uncap = new CheckBox();
         uncap.setSelected(settings.uncapFps());
@@ -958,7 +958,7 @@ public final class Vyran extends Application implements FeatureHost {
         Label info = new Label("Microsoft: official servers.  Ely.by: Ely.by servers and skins.\nOffline: singleplayer and offline servers (type a name below).");
         Dialog<ButtonType> dialog = new Dialog<>();
         dialog.initOwner(stage);
-        dialog.setTitle("VYRAN");
+        dialog.setTitle("VYRANS");
         dialog.getDialogPane().getStylesheets().add(Vyran.class.getResource("vyran.css").toExternalForm());
         dialog.getDialogPane().setContent(new VBox(12, info, name));
         dialog.getDialogPane().getButtonTypes().addAll(microsoft, ely, offline, ButtonType.CANCEL);

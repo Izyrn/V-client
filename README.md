@@ -1,4 +1,4 @@
-# VYRAN
+# VYRANS
 
 A fast Minecraft launcher: Fabric plus 12 performance mods, set up for you.
 

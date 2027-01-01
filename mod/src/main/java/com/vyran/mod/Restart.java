@@ -19,7 +19,9 @@ public final class Restart {
     public static void now() {
         List<String> cmd = new ArrayList<>();
         Path javaw = Path.of(System.getProperty("java.home"), "bin", File.separatorChar == '\\' ? "javaw.exe" : "java");
-        cmd.add(javaw.toString());
+        // The launcher starts the game from a renamed copy, so Windows shows "vyran-game"; keep that name.
+        Path named = javaw.resolveSibling("vyran-game.exe");
+        cmd.add((java.nio.file.Files.isRegularFile(named) ? named : javaw).toString());
         cmd.addAll(ManagementFactory.getRuntimeMXBean().getInputArguments());
         cmd.add("-cp");
         cmd.add(System.getProperty("java.class.path"));

@@ -169,7 +169,7 @@ final class DroppedMods {
         } else {
             download(right, dir);
             version = right;
-            note = " (your file was for another version, so VYRAN got the " + game + " build)";
+            note = " (your file was for another version, so VYRANS got the " + game + " build)";
         }
         List<String> extra = new ArrayList<>();
         if (version != null) addDependencies(version, game, dir, new HashSet<>(Set.of(version.path("project_id").asText())), extra);
@@ -270,7 +270,7 @@ final class DroppedMods {
             }
             if (p.values().removeIf(name::equals)) {
                 try (var o = Files.newOutputStream(installed)) {
-                    p.store(o, "Installed from VYRAN's in-game browser");
+                    p.store(o, "Installed from VYRANS's in-game browser");
                 }
             }
         }
@@ -353,10 +353,10 @@ final class DroppedMods {
         String game = needs.path("minecraft").asText();
         if (!needs.has("fabric-loader")) {
             String other = needs.has("neoforge") ? "NeoForge" : needs.has("forge") ? "Forge" : needs.has("quilt-loader") ? "Quilt" : "no mod loader";
-            throw new IOException(name + " is made for " + other + ", and VYRAN runs Fabric packs. Look for its Fabric version");
+            throw new IOException(name + " is made for " + other + ", and VYRANS runs Fabric packs. Look for its Fabric version");
         }
         if (!game.matches("[A-Za-z0-9._-]+") || (!known.isEmpty() && !known.contains(game))) {
-            throw new IOException(name + " needs Minecraft " + game + ", which VYRAN cannot run");
+            throw new IOException(name + " needs Minecraft " + game + ", which VYRANS cannot run");
         }
 
         String slug = (name + "-" + game).toLowerCase().replaceAll("[^a-z0-9.]+", "-").replaceAll("^[-.]+|[-.]+$", "");

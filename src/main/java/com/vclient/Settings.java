@@ -12,7 +12,7 @@ import java.util.List;
 /** Launcher settings, saved as settings.json in the VYRAN folder. */
 record Settings(String version, int memoryGb, List<String> enabledMods, boolean uncapFps, boolean dedicatedGpu, String runtime) {
     static final List<String> RUNTIMES = List.of("zulu", "mojang", "openjdk", "system");
-    static final List<String> RUNTIME_LABELS = List.of("VYRAN Official (Zulu)", "Mojang", "OpenJDK (Adoptium)", "System Java");
+    static final List<String> RUNTIME_LABELS = List.of("VYRANS Official (Zulu)", "Mojang", "OpenJDK (Adoptium)", "System Java");
 
     static Settings defaults() {
         int ram = (int) (((com.sun.management.OperatingSystemMXBean) java.lang.management.ManagementFactory

@@ -332,14 +332,14 @@ final class GameInstaller {
         vars.put("user_type", account.userType());
         vars.put("version_type", "VYRAN");
         vars.put("natives_directory", nativesDir.toString());
-        vars.put("launcher_name", "VYRAN");
+        vars.put("launcher_name", "VYRANS");
         vars.put("launcher_version", "1.0");
         vars.put("classpath", String.join(sep, cp));
         vars.put("classpath_separator", sep);
         vars.put("library_directory", libraries.toString());
 
         List<String> command = new ArrayList<>();
-        command.add(javaExe.toString());
+        command.add(GameExe.named(javaExe).toString());
         command.addAll(Boost.jvmFlags(settings.memoryGb()));
         if (account.elyBy()) {
             String agent = elyByAgent(log);

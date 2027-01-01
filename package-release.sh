@@ -23,7 +23,7 @@ for jar in target/app/*.jar; do
 done
 
 MODULES="java.base,java.desktop,java.logging,java.naming,java.net.http,java.instrument,java.management,jdk.management,jdk.unsupported,jdk.httpserver,jdk.crypto.mscapi,jdk.crypto.ec,jdk.zipfs,javafx.controls,javafx.media,javafx.web"
-jpackage --type app-image --name VYRAN --app-version "$VERSION" --vendor VYRAN --icon installer/vyran.ico \
+jpackage --type app-image --name VYRAN --app-version "$VERSION" --vendor VYRANS --description VYRANS --icon installer/vyran.ico \
   --input target/release-input --main-jar VYRAN.jar --main-class com.vclient.Vyran \
   --module-path "$(cygpath -m "$REPO/target/javafx-mods");$(cygpath -m "$JAVA_HOME/jmods")" \
   --add-modules "$MODULES" \
@@ -51,7 +51,7 @@ echo "Built website/VYRAN-Setup.exe ($((SETUP_SIZE / 1048576)) MB)"
 # The self-update feed VYRAN 2.0.1+ reads on startup (old VYRN launchers read update.json, which this leaves alone).
 # Release notes: NOTES="..." ./package-release.sh
 SHA=$(sha256sum website/VYRAN-Windows.zip | cut -d' ' -f1)
-NOTES_JSON=$(node -e 'process.stdout.write(JSON.stringify(process.argv[1]))' "${NOTES:-VYRAN $VERSION}")
+NOTES_JSON=$(node -e 'process.stdout.write(JSON.stringify(process.argv[1]))' "${NOTES:-VYRANS $VERSION}")
 cat > website/vyran-update.json <<JSON
 {
   "version": "$VERSION",

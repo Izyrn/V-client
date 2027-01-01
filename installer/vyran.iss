@@ -7,10 +7,10 @@
 
 [Setup]
 AppId={{6B0E5C1A-8F3D-4E57-9A2B-56C1D0A7F3E9}
-AppName=VYRAN
+AppName=VYRANS
 AppVersion={#AppVersion}
-AppVerName=VYRAN {#AppVersion}
-AppPublisher=VYRAN
+AppVerName=VYRANS {#AppVersion}
+AppPublisher=VYRANS
 AppPublisherURL=https://izyrn.github.io/V-client/
 DefaultDirName={autopf}\VYRAN
 DisableDirPage=yes
@@ -20,7 +20,7 @@ OutputDir=..\website
 OutputBaseFilename=VYRAN-Setup
 SetupIconFile=vyran.ico
 UninstallDisplayIcon={app}\VYRAN.exe
-UninstallDisplayName=VYRAN
+UninstallDisplayName=VYRANS
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
@@ -35,12 +35,17 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription:
 [Files]
 Source: "..\target\dist\VYRAN\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+[InstallDelete]
+; Shortcuts from before the launcher was renamed to VYRANS.
+Type: files; Name: "{autoprograms}\VYRAN.lnk"
+Type: files; Name: "{autodesktop}\VYRAN.lnk"
+
 [Icons]
-Name: "{autoprograms}\VYRAN"; Filename: "{app}\VYRAN.exe"
-Name: "{autodesktop}\VYRAN"; Filename: "{app}\VYRAN.exe"; Tasks: desktopicon
+Name: "{autoprograms}\VYRANS"; Filename: "{app}\VYRAN.exe"
+Name: "{autodesktop}\VYRANS"; Filename: "{app}\VYRAN.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\VYRAN.exe"; Description: "Start VYRAN"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\VYRAN.exe"; Description: "Start VYRANS"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 ; Leftovers from self-updates (the updater swaps app\ and runtime\ in place).

@@ -51,7 +51,7 @@ record ModJar(Path file, List<Meta> mods) {
                         : zip.getEntry("META-INF/mods.toml") != null || zip.getEntry("mcmod.info") != null ? "Forge"
                         : zip.getEntry("quilt.mod.json") != null ? "Quilt" : null;
                 throw new IOException(other == null ? "this is not a Minecraft mod"
-                        : "this is a " + other + " mod, and VYRAN runs Fabric mods. Download its Fabric version");
+                        : "this is a " + other + " mod, and VYRANS runs Fabric mods. Download its Fabric version");
             }
             JsonNode json = LENIENT.readTree(zip.getInputStream(own).readAllBytes());
             mods.add(parse(json));

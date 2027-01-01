@@ -4,9 +4,9 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>com.vclient</groupId>
     <artifactId>vyran</artifactId>
-    <version>2.3.3</version>
-    <name>VYRAN</name>
-    <description>VYRAN: a fast Minecraft launcher</description>
+    <version>2.3.4</version>
+    <name>VYRANS</name>
+    <description>VYRANS: a fast Minecraft launcher</description>
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>21</maven.compiler.release>
