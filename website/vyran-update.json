@@ -1,8 +1,8 @@
 {
-  "version": "2.3.1",
+  "version": "2.3.2",
   "url": "VYRAN-Windows.zip",
-  "sha256": "8b49003692d33f30d26bfc8cead36b7d91321fa0fe413469b5848364882720bf",
-  "size": 78977993,
-  "notes": "Filter installed mods in Boost tab.",
-  "publishedAt": "2026-12-27T11:45:00Z"
+  "sha256": "53abd9c2a09260df0384798b07787783f2d5dac02d4f657db1b6b656eefedf57",
+  "size": 77259031,
+  "notes": "Drop mods and modpacks on the Boost tab. Replay Editor button in the game menu.",
+  "publishedAt": "2027-01-01T13:44:38Z"
 }
