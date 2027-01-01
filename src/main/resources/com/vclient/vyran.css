@@ -143,6 +143,17 @@
 .row-title { -fx-font-weight: bold; -fx-font-size: 15px; }
 .row-about { -fx-text-fill: #B8B8B8; }
 
+/* Boost: drop mods here */
+.drop-zone {
+    -fx-background-color: #101010;
+    -fx-border-color: #444;
+    -fx-border-style: segments(8, 6);
+    -fx-border-width: 1.5;
+    -fx-padding: 22 24 22 24;
+    -fx-alignment: center-left;
+}
+.drop-zone-over { -fx-border-color: -accent; -fx-background-color: #1C1809; }
+
 .check-box { -fx-text-fill: -text; }
 .check-box .box { -fx-background-color: #101010; -fx-border-color: #444; -fx-background-radius: 0; -fx-border-radius: 0; }
 .check-box:selected .box { -fx-background-color: -accent; -fx-border-color: -accent; }

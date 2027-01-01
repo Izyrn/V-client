@@ -19,6 +19,11 @@ const rules = [
   [/public void extractRenderState\(GuiGraphics g\) \{/g, "public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {"],
   [/super\.extractRenderState\(g\);/g, "super.render(g, mouseX, mouseY, delta);"],
   [/protected void extractContents\(GuiGraphics g\) \{/g, "protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float delta) {"],
+  [/public void extractBackground\(GuiGraphics g\) \{/g, "public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {"],
+  [/extractPanorama\(g\);/g, "renderPanorama(g, delta);"],
+  [/extractBlurredBackground\(g\);/g, "renderBlurredBackground(g);"],
+  [/extractMenuBackground\(g\);/g, "renderMenuBackground(g);"],
+  [/widget\.extractRenderState\(g\);/g, "widget.render(g, mouseX, mouseY, delta);"],
   // key bindings and HUD
   [/keymapping\.v1\.KeyMappingHelper/g, "keybinding.v1.KeyBindingHelper"],
   [/KeyMappingHelper\.registerKeyMapping/g, "KeyBindingHelper.registerKeyBinding"],

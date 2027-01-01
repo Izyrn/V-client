@@ -137,6 +137,10 @@ final class Boost {
 
     private static final String MANIFEST = ".vyran-mods.txt";
 
+    private static final Set<String> MAC_ONLY_SLUGS = Set.of("macos-input-fixes");
+    private static final Set<String> JAVA22_SLUGS = Set.of("c2me-fabric");
+    private static final Set<String> CONFLICTING_PAIRS = Set.of("herobot:fabric-carpet");
+
     private Boost() {}
 
     static List<String> jvmFlags(int memoryGb) {
@@ -147,7 +151,7 @@ final class Boost {
     }
 
     /** Installs the newest release of each chosen mod (and its required dependencies) for {@code game}. */
-    static void installMods(Path modsDir, String game, List<String> slugs, Consumer<String> log)
+    static void installMods(Path modsDir, String game, List<String> slugs, int javaMajor, Consumer<String> log)
             throws IOException, InterruptedException {
         Files.createDirectories(modsDir);
         Path manifest = modsDir.resolve(MANIFEST);
@@ -155,7 +159,11 @@ final class Boost {
         Map<String, String> files = new LinkedHashMap<>(); // file name -> url
         Map<String, String> hashes = new LinkedHashMap<>();
         Set<String> seen = new HashSet<>();
-        Deque<String> queue = new ArrayDeque<>(slugs);
+        List<String> filtered = new ArrayList<>(slugs);
+        boolean isMac = System.getProperty("os.name", "").toLowerCase().contains("mac");
+        if (!isMac) filtered.removeAll(MAC_ONLY_SLUGS);
+        if (javaMajor < 22) filtered.removeAll(JAVA22_SLUGS);
+        Deque<String> queue = new ArrayDeque<>(filtered);
         queue.add("fabric-api"); // the VYRAN mod needs it, even with every Boost mod off
         while (!queue.isEmpty()) {
             String project = queue.poll();
@@ -180,12 +188,27 @@ final class Boost {
             }
             JsonNode file = pick.path("files").path(0);
             for (JsonNode f : pick.path("files")) if (f.path("primary").asBoolean()) file = f;
-            files.put(file.path("filename").asText(), file.path("url").asText());
-            hashes.put(file.path("filename").asText(), file.path("hashes").path("sha1").asText(""));
+            String filename = file.path("filename").asText();
+            files.put(filename, file.path("url").asText());
+            hashes.put(filename, file.path("hashes").path("sha1").asText(""));
             for (JsonNode dep : pick.path("dependencies")) {
                 if ("required".equals(dep.path("dependency_type").asText()) && !dep.path("project_id").isNull()) {
                     queue.add(dep.path("project_id").asText());
                 }
+            }
+        }
+        for (String pair : CONFLICTING_PAIRS) {
+            String[] parts = pair.split(":");
+            boolean winnerPresent = files.keySet().stream().anyMatch(f -> f.toLowerCase().startsWith(parts[0]));
+            if (winnerPresent) {
+                files.keySet().removeIf(f -> {
+                    if (f.toLowerCase().startsWith(parts[1])) {
+                        hashes.remove(f);
+                        log.accept("Boost: " + f + " removed (conflicts with " + parts[0] + ")");
+                        return true;
+                    }
+                    return false;
+                });
             }
         }
         for (String old : previous) {

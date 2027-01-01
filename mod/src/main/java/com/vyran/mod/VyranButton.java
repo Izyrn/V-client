@@ -33,9 +33,10 @@ public class VyranButton extends AbstractButton {
     protected void extractContents(GuiGraphicsExtractor g) {
         int x = getX(), y = getY(), w = getWidth(), h = getHeight();
         boolean hover = isHovered() || isFocused();
+        if (!active) hover = false;
         int fill = accent ? (hover ? 0xFFFFD453 : VyranMod.ACCENT) : (hover ? 0xE0242424 : 0xC8141414);
         int border = accent ? 0 : (hover ? VyranMod.ACCENT : 0x50FFFFFF);
-        int text = accent ? 0xFF111111 : 0xFFFFFFFF;
+        int text = accent ? 0xFF111111 : active ? 0xFFFFFFFF : 0xFF777777;
         rounded(g, x, y, w, h, fill, border);
 
         String label = getMessage().getString();
@@ -98,6 +99,10 @@ public class VyranButton extends AbstractButton {
         g.fill(x + 2, y + 5, x + 4, y + 7, c); g.fill(x + 4, y + 4, x + 7, y + 7, c);
     };
     static final Icon FOLDER = (g, x, y, c) -> { g.fill(x, y + 1, x + 4, y + 2, c); g.fill(x, y + 2, x + 9, y + 8, c); };
+    static final Icon FILM = (g, x, y, c) -> {
+        g.fill(x, y + 1, x + 9, y + 2, c); g.fill(x, y + 7, x + 9, y + 8, c); g.fill(x, y + 4, x + 2, y + 5, c); g.fill(x + 7, y + 4, x + 9, y + 5, c);
+        g.fill(x, y + 2, x + 1, y + 7, c); g.fill(x + 2, y + 2, x + 3, y + 7, c); g.fill(x + 6, y + 2, x + 7, y + 7, c); g.fill(x + 8, y + 2, x + 9, y + 7, c);
+    };
     static final Icon PLAY = (g, x, y, c) -> {
         for (int i = 0; i < 4; i++) g.fill(x + 2 + i, y + 1 + i, x + 3 + i, y + 8 - i, c);
     };

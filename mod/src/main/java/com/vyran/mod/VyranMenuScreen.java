@@ -39,8 +39,11 @@ public final class VyranMenuScreen extends Screen {
         }
         addRenderableWidget(Button.builder(Component.literal("§eMods & Resource Packs..."),
                 b -> minecraft.gui.setScreen(new ContentBrowserScreen(this))).bounds(x + 10, y + 6, W - 20, 20).build());
+        int half = (W - 24) / 2;
+        addRenderableWidget(ReplayEditor.guard(Button.builder(Component.literal(ReplayEditor.LABEL), b -> ReplayEditor.open(this))
+                .bounds(x + 10, y + 30, half, 20).build()));
         addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose())
-                .bounds(x + 10, y + 30, W - 20, 20).build());
+                .bounds(x + 14 + half, y + 30, half, 20).build());
     }
 
     private static Component label(String module) {

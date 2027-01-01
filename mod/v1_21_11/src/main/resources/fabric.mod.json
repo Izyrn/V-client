@@ -7,5 +7,16 @@
   "license": "All-Rights-Reserved",
   "environment": "client",
   "entrypoints": { "client": ["com.vyran.mod.VyranMod"] },
-  "depends": { "fabricloader": ">=0.16", "fabric-api": "*", "minecraft": "~1.21.11" }
+  "depends": { "fabricloader": ">=0.16", "fabric-api": "*", "minecraft": "~1.21.11" },
+  "suggests": { "flashback": "*" },
+  "custom": {
+    "polyplus:menu": [
+      {
+        "id": "vyran:replay-editor",
+        "tooltip": "Replay Editor",
+        "icon": "assets/vyran/icons/replay-editor.svg",
+        "screen": "com.vyran.mod.ReplayEditor"
+      }
+    ]
+  }
 }

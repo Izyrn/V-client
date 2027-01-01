@@ -3,8 +3,10 @@ package com.vyran.mod;
 import com.mojang.realmsclient.RealmsMainScreen;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.ConnectScreen;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
@@ -25,19 +27,24 @@ import java.util.List;
 /**
  * VYRAN's title screen: account and skin on the left, logo and main buttons in the middle,
  * Quick Play (the first servers from your multiplayer list, with live player counts) on the right.
+ *
+ * <p>It is a TitleScreen so that mods which look for one keep working: Flashback only shows its "save replay" and
+ * "recover recording" prompts over a TitleScreen. Nothing of the vanilla title screen itself is drawn.
  */
-public final class VyranTitleScreen extends Screen {
+public final class VyranTitleScreen extends TitleScreen {
     private static final int BUTTON_W = 200;
     private static final int BUTTON_H = 20;
     private static final int SERVER_W = 150;
 
     private final ServerStatusPinger pinger = new ServerStatusPinger();
     private final List<ServerData> servers = new ArrayList<>();
+    private final List<VyranButton> cornerButtons = new ArrayList<>();
     private PlayerSkin skin;
     private long opened;
 
-    public VyranTitleScreen() {
-        super(Component.literal("VYRAN"));
+    @Override
+    public Component getTitle() {
+        return Component.literal("VYRAN");
     }
 
     @Override
@@ -54,21 +61,24 @@ public final class VyranTitleScreen extends Screen {
                 () -> minecraft.gui.setScreen(new JoinMultiplayerScreen(this))));
         addRenderableWidget(new VyranButton(x, top + 48, BUTTON_W, BUTTON_H, "Minecraft Realms", VyranButton.WINDOW, false,
                 () -> minecraft.gui.setScreen(new RealmsMainScreen(this))));
-        addRenderableWidget(new VyranButton(x, top + 72, BUTTON_W, BUTTON_H, "VYRAN Menu", VyranButton.GRID, true,
+        int half = (BUTTON_W - 4) / 2;
+        addRenderableWidget(new VyranButton(x, top + 72, half, BUTTON_H, "VYRAN Menu", VyranButton.GRID, true,
                 () -> minecraft.gui.setScreen(new VyranMenuScreen(this))));
+        addRenderableWidget(ReplayEditor.guard(new VyranButton(x + half + 4, top + 72, half, BUTTON_H, ReplayEditor.LABEL,
+                VyranButton.FILM, false, () -> ReplayEditor.open(this))));
 
         int bottom = top + 106;
-        int half = (BUTTON_W - 4) / 2;
         addRenderableWidget(new VyranButton(x, bottom, half, BUTTON_H, "Options", VyranButton.GEAR, false,
                 () -> minecraft.gui.setScreen(new OptionsScreen(this, minecraft.options))));
         addRenderableWidget(new VyranButton(x + half + 4, bottom, half, BUTTON_H, "Quit Game", VyranButton.POWER, false,
                 () -> minecraft.stop()));
 
         // Top right: screenshots folder and mods folder.
-        addRenderableWidget(new VyranButton(width - 26, 8, 20, 20, "", VyranButton.PICTURE, false,
-                () -> openFolder("screenshots")));
-        addRenderableWidget(new VyranButton(width - 50, 8, 20, 20, "", VyranButton.FOLDER, false,
-                () -> openFolder("mods")));
+        cornerButtons.clear();
+        cornerButtons.add(addRenderableWidget(new VyranButton(width - 26, 8, 20, 20, "", VyranButton.PICTURE, false,
+                () -> openFolder("screenshots"))));
+        cornerButtons.add(addRenderableWidget(new VyranButton(width - 50, 8, 20, 20, "", VyranButton.FOLDER, false,
+                () -> openFolder("mods"))));
 
         initQuickPlay();
     }
@@ -117,11 +127,31 @@ public final class VyranTitleScreen extends Screen {
     @Override
     public void tick() {
         pinger.tick();
+        makeRoomInCorner();
+    }
+
+    /** Poly+ puts its own icons in the top right corner of every TitleScreen; ours move below them. */
+    private void makeRoomInCorner() {
+        boolean taken = false;
+        for (var child : children()) {
+            if (child instanceof AbstractWidget w && !(w instanceof VyranButton) && w.getX() + w.getWidth() > width - 50 && w.getY() < 28) {
+                taken = true;
+            }
+        }
+        for (VyranButton button : cornerButtons) button.setY(taken ? 30 : 8);
     }
 
     @Override
     public void removed() {
         pinger.removeAll();
+    }
+
+    /** TitleScreen leaves this empty and draws its own panorama; put back what every other menu has. */
+    @Override
+    public void extractBackground(GuiGraphicsExtractor g) {
+        extractPanorama(g);
+        extractBlurredBackground(g);
+        extractMenuBackground(g);
     }
 
     @Override
@@ -132,7 +162,10 @@ public final class VyranTitleScreen extends Screen {
         drawAccount(g);
         drawPlayer(g);
         drawLogo(g);
-        super.extractRenderState(g);
+        // Not super: that would draw the vanilla logo and splash text.
+        for (var child : children()) {
+            if (child instanceof Renderable widget) widget.extractRenderState(g);
+        }
         drawServerText(g);
 
         g.text(font, "Credits to OneClient", 6, height - 22, 0x99BBBBBB, false);

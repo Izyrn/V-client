@@ -517,11 +517,15 @@ public final class Vyran extends Application implements FeatureHost {
                 int disabled = code != 0 && !bench ? GameInstaller.disableUserModsAfterCrash(prepared) : 0;
                 if (disabled > 0) log("A downloaded mod stopped Minecraft from starting. Turned off " + disabled
                         + " downloaded mod(s); they are in " + prepared.userMods().resolve("disabled"));
+                // Without the player's own mods in the way, a pack that never got to the title screen is the one to blame.
+                DroppedMods.Pack broken = code != 0 && !bench && disabled == 0 ? GameInstaller.turnOffPackAfterCrash(prepared, droppedMods) : null;
+                if (broken != null) log("The modpack " + broken.name() + " stopped Minecraft from starting, so it is turned off");
                 String benchText = bench && java.nio.file.Files.isRegularFile(result) ? benchSummary(java.nio.file.Files.readString(result)) : null;
                 if (benchText != null) log("FPS test: " + benchText);
                 Platform.runLater(() -> {
                     status.setText(benchText != null ? "FPS test: " + benchText
                             : disabled > 0 ? "A downloaded mod crashed the game. It is turned off now: press Play again"
+                            : broken != null ? broken.name() + " crashed the game. It is turned off now, see Console"
                             : code == 0 ? "Ready" : "Minecraft closed with an error, see Console");
                     if (code != 0) stage.setIconified(false);
                 });
@@ -625,6 +629,10 @@ public final class Vyran extends Application implements FeatureHost {
             });
         });
 
+        VBox droppedList = new VBox();
+        Node dropZone = dropZone(droppedList);
+        fillDroppedList(droppedList);
+
         VBox searchBox = new VBox(6, searchField, searchStatus, searchResults);
         searchBox.setStyle("-fx-padding: 0 0 16 0;");
 
@@ -670,9 +678,155 @@ public final class Vyran extends Application implements FeatureHost {
         VBox filterBox = new VBox(6, filterField);
         filterBox.setStyle("-fx-padding: 0 0 8 0;");
 
-        VBox page = new VBox(title, lead, searchBox, filterBox, rows);
+        VBox page = new VBox(title, lead, dropZone, droppedList, searchBox, filterBox, rows);
         page.getStyleClass().add("page");
+        // Anywhere on the page works, not only inside the box.
+        page.setOnDragOver(e -> {
+            if (!adding && droppable(e.getDragboard())) {
+                e.acceptTransferModes(javafx.scene.input.TransferMode.COPY);
+                if (!dropZone.getStyleClass().contains("drop-zone-over")) dropZone.getStyleClass().add("drop-zone-over");
+            }
+            e.consume();
+        });
+        page.setOnDragExited(e -> dropZone.getStyleClass().remove("drop-zone-over"));
+        page.setOnDragDropped(e -> {
+            boolean take = !adding && droppable(e.getDragboard());
+            if (take) addDropped(e.getDragboard().getFiles().stream().map(java.io.File::toPath).toList(), droppedList);
+            e.setDropCompleted(take);
+            e.consume();
+        });
         return page;
+    }
+
+    // Dropped mods: state that survives page switches.
+    private final DroppedMods droppedMods = new DroppedMods(HOME, this::log);
+    private final Label dropStatus = new Label("");
+    private volatile boolean adding;
+
+    private static boolean droppable(javafx.scene.input.Dragboard board) {
+        return board.hasFiles() && board.getFiles().stream().anyMatch(f -> DroppedMods.accepts(f.toPath()));
+    }
+
+    /** The version mods are added to: the one Play would start. */
+    private String playVersion() {
+        return versions.getValue() != null ? versions.getValue() : settings.version();
+    }
+
+    private Node dropZone(VBox list) {
+        Label head = new Label("Drop mods or a modpack here");
+        head.getStyleClass().add("row-title");
+        String version = playVersion();
+        Label about = new Label("Mods (.jar) are added to " + (version.isEmpty() ? "the version on the Play tab" : version)
+                + ". Modpacks (.mrpack) pick their own version.");
+        about.getStyleClass().add("row-about");
+        about.setWrapText(true);
+        Button browse = new Button("Choose files");
+        browse.getStyleClass().add("ghost");
+        browse.setOnAction(e -> {
+            javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
+            chooser.setTitle("Add mods or a modpack");
+            chooser.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("Mods and modpacks", "*.jar", "*.mrpack", "*.zip"));
+            List<java.io.File> files = chooser.showOpenMultipleDialog(stage);
+            if (files != null && !files.isEmpty()) addDropped(files.stream().map(java.io.File::toPath).toList(), list);
+        });
+        dropStatus.setWrapText(true);
+        dropStatus.managedProperty().bind(dropStatus.textProperty().isNotEmpty());
+        VBox text = new VBox(4, head, about, dropStatus);
+        HBox.setHgrow(text, Priority.ALWAYS);
+        HBox zone = new HBox(20, text, browse);
+        zone.getStyleClass().add("drop-zone");
+        return zone;
+    }
+
+    private void addDropped(List<Path> files, VBox list) {
+        if (adding) return;
+        String version = playVersion();
+        if (version.isEmpty()) {
+            dropStatus.setText("The version list is still loading. Try again in a moment.");
+            return;
+        }
+        adding = true;
+        List<String> known = List.copyOf(versions.getItems());
+        dropStatus.setText("Adding...");
+        executor.execute(() -> {
+            List<DroppedMods.Result> results;
+            try {
+                results = droppedMods.add(files, version, known, s -> Platform.runLater(() -> dropStatus.setText(s)));
+            } catch (RuntimeException e) {
+                log("Mods: " + e);
+                results = List.of(new DroppedMods.Result(false, "Could not add that: " + e.getMessage(), null));
+            }
+            List<DroppedMods.Result> done = results;
+            Platform.runLater(() -> {
+                adding = false;
+                done.stream().map(DroppedMods.Result::game).filter(java.util.Objects::nonNull).reduce((a, b) -> b).ifPresent(game -> {
+                    settings = settings.withVersion(game);
+                    saveSettings();
+                    versions.setValue(game);
+                });
+                String message = String.join("\n", done.stream().map(r -> (r.ok() ? "" : "Not added: ") + r.message()).toList());
+                dropStatus.setText(running && done.stream().anyMatch(DroppedMods.Result::ok)
+                        ? message + "\nMinecraft is open: restart it to load this." : message);
+                // The page may have been rebuilt, and a pack changes the version the page is about.
+                if (currentPage.equals("Boost")) show("Boost");
+                else fillDroppedList(list);
+            });
+        });
+    }
+
+    /** The packs, and the player's own mods for the chosen version. */
+    private void fillDroppedList(VBox list) {
+        String version = playVersion();
+        executor.execute(() -> {
+            List<DroppedMods.Pack> packs = droppedMods.packs();
+            List<ModJar> mods = version.isEmpty() ? List.of() : droppedMods.mods(version);
+            Platform.runLater(() -> {
+                list.getChildren().clear();
+                int n = 1;
+                for (DroppedMods.Pack pack : packs) {
+                    CheckBox on = new CheckBox();
+                    on.setSelected(pack.on());
+                    on.setOnAction(e -> changeDropped(list, () -> droppedMods.setOn(pack, on.isSelected())));
+                    list.getChildren().add(row(n++, pack.name(), "Modpack for " + pack.game() + (pack.on()
+                            ? ". On: it uses its own mods, so the Boost mods below are off for " + pack.game() + "."
+                            : ". Off: " + pack.game() + " uses the Boost mods."),
+                            new HBox(14, on, removeButton(list, pack.name(), () -> droppedMods.removePack(pack)))));
+                }
+                for (ModJar mod : mods) {
+                    String name = mod.own().name();
+                    list.getChildren().add(row(n++, name, "Your mod for " + version + ", version " + mod.own().version(),
+                            removeButton(list, name, () -> droppedMods.removeMod(mod.file()))));
+                }
+            });
+        });
+    }
+
+    private interface FileChange {
+        void run() throws java.io.IOException;
+    }
+
+    private Button removeButton(VBox list, String name, FileChange change) {
+        Button remove = new Button("Remove");
+        remove.getStyleClass().add("ghost");
+        remove.setMinWidth(Region.USE_PREF_SIZE);
+        remove.setOnAction(e -> {
+            remove.setDisable(true);
+            dropStatus.setText(name + " removed");
+            changeDropped(list, change);
+        });
+        return remove;
+    }
+
+    private void changeDropped(VBox list, FileChange change) {
+        executor.execute(() -> {
+            try {
+                change.run();
+            } catch (java.io.IOException e) {
+                log("Mods: " + e);
+                Platform.runLater(() -> dropStatus.setText("That did not work: " + e.getMessage()));
+            }
+            Platform.runLater(() -> fillDroppedList(list));
+        });
     }
 
     private static Node row(int n, String title, String about, Node control) {

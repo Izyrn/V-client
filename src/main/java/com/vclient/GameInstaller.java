@@ -32,7 +32,7 @@ final class GameInstaller {
         void update(String step, double fraction);
     }
 
-    record Prepared(List<String> command, Path gameDir, Path userMods) {}
+    record Prepared(List<String> command, Path gameDir, Path userMods, DroppedMods.Pack pack) {}
 
     private final Path root;
     private final Path libraries;
@@ -131,6 +131,17 @@ final class GameInstaller {
         return moved;
     }
 
+    /**
+     * After a failed start with a pack on: turns the pack off if the game never finished loading, and returns it.
+     * Only where the VYRAN mod runs, because that is what reports that loading finished.
+     */
+    static DroppedMods.Pack turnOffPackAfterCrash(Prepared prepared, DroppedMods dropped) throws IOException {
+        DroppedMods.Pack pack = prepared.pack();
+        if (pack == null || !vyranModSupports(pack.game()) || Files.exists(prepared.gameDir().resolve(LOADED_MARKER))) return null;
+        dropped.setOn(pack, false);
+        return pack;
+    }
+
     /** Deletes files the in-game browser could not delete while the game had them open (listed in .vyran-remove.txt). */
     private static void applyRemovals(Path dir) {
         Path list = dir.resolve(".vyran-remove.txt");
@@ -198,13 +209,19 @@ final class GameInstaller {
         JsonNode vanilla = Http.JSON.readTree(Files.readString(vanillaJson));
 
         String component = vanilla.path("javaVersion").path("component").asText("java-runtime-delta");
-        int major = vanilla.path("javaVersion").path("majorVersion").asInt(8);
+        int vanillaMajor = vanilla.path("javaVersion").path("majorVersion").asInt(8);
+        DroppedMods dropped = new DroppedMods(root, log);
+        dropped.finishRemovals();
+        applyRemovals(root.resolve("user-mods").resolve(game));
+        DroppedMods.Pack pack = dropped.activePack(game);
+        int major = dropped.javaFor(vanillaMajor, pack, game);
+        if (major != vanillaMajor) log.accept("Your mods need Java " + major + ", using it instead of Java " + vanillaMajor);
         Path javaExe;
         String rt = settings.runtime();
         if ("system".equals(rt)) {
             javaExe = Path.of(System.getProperty("os.name").toLowerCase().contains("win") ? "javaw.exe" : "java");
             log.accept("Using system Java");
-        } else if ("mojang".equals(rt)) {
+        } else if ("mojang".equals(rt) && major == vanillaMajor) {
             javaExe = javaRuntime(component, progress);
         } else if ("openjdk".equals(rt)) {
             try {
@@ -277,17 +294,19 @@ final class GameInstaller {
         Path nativesDir = versions.resolve(game).resolve("natives");
         extractNatives(natives, nativesDir);
 
-        progress.update("Installing Boost mods", 0.82);
+        progress.update(pack == null ? "Installing Boost mods" : "Preparing " + pack.name(), 0.82);
         // Each version gets its own Boost folder (loaded with fabric.addMods), so switching versions or running two
         // at once never rewrites files a running game has open, and game/mods stays the player's own.
-        Path boostDir = root.resolve("boost-mods").resolve(game);
+        // A modpack brings its own set, so it gets a folder with only Fabric API and the VYRAN mod.
+        Path boostDir = root.resolve("boost-mods").resolve(pack == null ? game : game + "-pack");
         Boost.cleanOldSharedMods(gameDir.resolve("mods"));
-        List<String> mods = new ArrayList<>(settings.enabledMods());
+        List<String> mods = new ArrayList<>(pack == null ? settings.enabledMods() : List.of());
+        if (pack != null) log.accept("Modpack " + pack.name() + " is on, so the Boost mods are off");
         if (account.elyBy()) {
             mods.remove("secureskins");
             log.accept("Ely.by account: disabled SecureSkins (blocks non-Mojang skins)");
         }
-        Boost.installMods(boostDir, game, mods, log);
+        Boost.installMods(boostDir, game, mods, major, log);
         Boost.firstRunOptions(gameDir, settings);
         Boost.patchPolyPlusConfig(gameDir);
         installVyranMod(boostDir, game);
@@ -326,19 +345,19 @@ final class GameInstaller {
         }
         addArgs(command, vanilla.path("arguments").path("jvm"), vars);
         addArgs(command, fabric.path("arguments").path("jvm"), vars);
-        // Mods the player downloads in game (VYRAN menu > Mods & Resource Packs) live per version, like the Boost mods.
+        // Mods the player drops on the Boost tab or downloads in game (VYRAN menu > Mods & Resource Packs) live per version, like the Boost mods.
         Path userMods = root.resolve("user-mods").resolve(game);
         Files.createDirectories(userMods);
         applyRemovals(userMods);
         applyRemovals(gameDir.resolve("resourcepacks"));
-        command.add("-Dfabric.addMods=" + boostDir + java.io.File.pathSeparator + userMods);
+        command.add("-Dfabric.addMods=" + dropped.addMods(boostDir, pack, game));
         command.add(fabric.path("mainClass").asText());
         addArgs(command, vanilla.path("arguments").path("game"), vars);
         addArgs(command, fabric.path("arguments").path("game"), vars);
         Files.createDirectories(gameDir);
         progress.update("Running", 1.0);
         Files.deleteIfExists(gameDir.resolve(LOADED_MARKER));
-        return new Prepared(command, gameDir, userMods);
+        return new Prepared(command, gameDir, userMods, pack);
     }
 
     /** Azul Zulu JRE for Java {@code major}, downloaded once from Azul's metadata API and checked by SHA-256. */
