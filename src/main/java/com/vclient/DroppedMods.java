@@ -31,8 +31,8 @@ import java.util.zip.ZipFile;
 /**
  * Mods and modpacks the player drops on the Boost tab.
  * A mod goes to user-mods/&lt;version&gt;, next to the ones downloaded in game, and runs together with the Boost mods.
- * A Modrinth pack goes to packs/&lt;name&gt; and replaces the Boost mods while it is on: packs are tested as a set, and
- * many bring their own renderer.
+ * A Modrinth pack goes to packs/&lt;name&gt; and runs with the Boost mods too, minus those that clash with it. When that
+ * combination does not start, the pack runs without the Boost mods from then on.
  */
 final class DroppedMods {
     private static final String API = "https://api.modrinth.com/v2";
@@ -43,7 +43,8 @@ final class DroppedMods {
     /** The only hosts the .mrpack format allows. */
     private static final Set<String> PACK_HOSTS = Set.of("cdn.modrinth.com", "github.com", "raw.githubusercontent.com", "gitlab.com");
 
-    record Pack(Path dir, String name, String game, boolean on) {
+    /** {@code boost}: the Boost mods run along with it. */
+    record Pack(Path dir, String name, String game, boolean on, boolean boost) {
         Path mods() {
             return dir.resolve("mods");
         }
@@ -293,7 +294,8 @@ final class DroppedMods {
                 Path f = p.resolve(PACK_FILE);
                 if (!Files.isRegularFile(f) || Files.exists(p.resolve(REMOVED))) continue;
                 JsonNode n = Http.JSON.readTree(Files.readString(f));
-                out.add(new Pack(p, n.path("name").asText(), n.path("game").asText(), n.path("on").asBoolean()));
+                out.add(new Pack(p, n.path("name").asText(), n.path("game").asText(), n.path("on").asBoolean(),
+                        n.path("boost").asBoolean(boostByDefault(n.path("game").asText()))));
             }
         } catch (IOException e) {
             log.accept("Mods: could not read the pack list: " + e.getMessage());
@@ -307,13 +309,23 @@ final class DroppedMods {
 
     /** Turns a pack on or off. Only one pack per Minecraft version is on at a time. */
     synchronized void setOn(Pack pack, boolean on) throws IOException {
-        if (on) for (Pack p : packs()) if (p.on() && p.game().equals(pack.game())) save(p, false);
-        save(pack, on);
+        if (on) for (Pack p : packs()) if (p.on() && p.game().equals(pack.game())) save(p, false, p.boost());
+        save(pack, on, pack.boost());
     }
 
-    private static void save(Pack p, boolean on) throws IOException {
+    /** Runs a pack on its own from now on, for when it does not start together with the Boost mods. */
+    synchronized void withoutBoost(Pack pack) throws IOException {
+        save(pack, pack.on(), false);
+    }
+
+    /** Only where the VYRAN mod reports whether the game loaded; elsewhere a clash could not be noticed and undone. */
+    private static boolean boostByDefault(String game) {
+        return GameInstaller.vyranModSupports(game);
+    }
+
+    private static void save(Pack p, boolean on, boolean boost) throws IOException {
         Files.writeString(p.dir().resolve(PACK_FILE), Http.JSON.createObjectNode().put("name", p.name())
-                .put("game", p.game()).put("on", on).toPrettyString());
+                .put("game", p.game()).put("on", on).put("boost", boost).toPrettyString());
     }
 
     synchronized void removePack(Pack pack) throws IOException {
@@ -423,7 +435,7 @@ final class DroppedMods {
             throw new IOException("Minecraft is using the old version of " + name + ". Close the game, then drop it again", inUse);
         }
         if (kept > 0) log.accept("Mods: " + name + ": kept " + kept + " settings or resource files you already had");
-        setOn(new Pack(dir, name, game, true), true);
+        setOn(new Pack(dir, name, game, true, boostByDefault(game)), true);
         return new Result(true, name + " is ready (" + wanted.size() + " mods). Press Launch on the Play tab to play it on " + game, game);
     }
 

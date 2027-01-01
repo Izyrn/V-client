@@ -25,7 +25,7 @@ mvn javafx:run         # run it
 Drop files anywhere on the Boost tab, or press **Choose files** there.
 
 - **Mods (`.jar`, or a zip or folder of them)** go to `user-mods/<version>` for the version on the Play tab and run with the Boost mods. If the file is for another Minecraft version, VYRAN gets the right build from Modrinth, along with the mods it requires. Boost mods that clash with it are left out of that launch.
-- **Modrinth packs (`.mrpack`, Fabric)** go to `packs/<name>` and bring their own Minecraft version. While a pack is on, the Boost mods are off for that version. Settings files you already have are kept.
+- **Modrinth packs (`.mrpack`, Fabric)** go to `packs/<name>` and bring their own Minecraft version. The Boost mods that do not clash with the pack run along with it; if the game does not start that way, the pack runs without them. Settings files you already have are kept.
 - CurseForge, Forge, NeoForge and Quilt packs are refused with a message.
 
 ## FPS benchmark

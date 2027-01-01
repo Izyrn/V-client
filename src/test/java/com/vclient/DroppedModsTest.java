@@ -131,6 +131,26 @@ class DroppedModsTest {
     }
 
     @Test
+    void crashingPackFirstLosesBoostThenIsTurnedOff() throws IOException {
+        drop(pack("fabric-loader", Map.of()));
+        DroppedMods.Pack pack = dropped.activePack("1.21.11");
+        assertTrue(pack.boost());
+        assertNotNull(crash(pack));
+        pack = dropped.activePack("1.21.11");
+        assertFalse(pack.boost());
+        assertNotNull(crash(pack));
+        assertNull(dropped.activePack("1.21.11"));
+        Files.createDirectories(root.resolve("game"));
+        Files.writeString(root.resolve("game").resolve(GameInstaller.LOADED_MARKER), "ok");
+        assertNull(crash(pack));
+    }
+
+    private DroppedMods.Pack crash(DroppedMods.Pack pack) throws IOException {
+        return GameInstaller.changePackAfterCrash(new GameInstaller.Prepared(List.of(), root.resolve("game"),
+                dropped.userMods("1.21.11"), pack), dropped);
+    }
+
+    @Test
     void packCannotEscapeTheGameFolder() throws IOException {
         DroppedMods.Result r = drop(pack("fabric-loader", Map.of("overrides/../../evil.txt", utf8("x"))));
         assertFalse(r.ok());

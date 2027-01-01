@@ -128,11 +128,11 @@ record ModJar(Path file, List<Meta> mods) {
     // ------------------------------------------------------------ clashes
 
     /**
-     * Renderers that cannot run together, which the mods do not declare themselves:
+     * Mods that cannot run with another renderer but do not declare it themselves:
      * with the first mod present, the others have to go.
      */
     private static final Map<String, Set<String>> KNOWN_CLASHES = Map.of(
-            "vulkanmod", Set.of("sodium", "sodium-extra", "polydium"));
+            "vulkanmod", Set.of("sodium", "sodium-extra", "polydium", "wwaypoints"));
 
     /**
      * Which jars of {@code base} have to stay out so Fabric accepts {@code chosen}: other copies of the same mod,

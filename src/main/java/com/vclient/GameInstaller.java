@@ -132,13 +132,14 @@ final class GameInstaller {
     }
 
     /**
-     * After a failed start with a pack on: turns the pack off if the game never finished loading, and returns it.
-     * Only where the VYRAN mod runs, because that is what reports that loading finished.
+     * After a failed start with a pack on, if the game never finished loading: the next start leaves out the Boost
+     * mods, and when it already did, the pack is turned off. Returns the pack as it was, or null when nothing changed. Only where the VYRAN mod runs, because that is what reports that loading finished.
      */
-    static DroppedMods.Pack turnOffPackAfterCrash(Prepared prepared, DroppedMods dropped) throws IOException {
+    static DroppedMods.Pack changePackAfterCrash(Prepared prepared, DroppedMods dropped) throws IOException {
         DroppedMods.Pack pack = prepared.pack();
         if (pack == null || !vyranModSupports(pack.game()) || Files.exists(prepared.gameDir().resolve(LOADED_MARKER))) return null;
-        dropped.setOn(pack, false);
+        if (pack.boost()) dropped.withoutBoost(pack);
+        else dropped.setOn(pack, false);
         return pack;
     }
 
@@ -297,11 +298,12 @@ final class GameInstaller {
         progress.update(pack == null ? "Installing Boost mods" : "Preparing " + pack.name(), 0.82);
         // Each version gets its own Boost folder (loaded with fabric.addMods), so switching versions or running two
         // at once never rewrites files a running game has open, and game/mods stays the player's own.
-        // A modpack brings its own set, so it gets a folder with only Fabric API and the VYRAN mod.
-        Path boostDir = root.resolve("boost-mods").resolve(pack == null ? game : game + "-pack");
+        // A pack that does not start with the Boost mods gets a folder with only Fabric API and the VYRAN mod.
+        boolean boost = pack == null || pack.boost();
+        Path boostDir = root.resolve("boost-mods").resolve(boost ? game : game + "-pack");
         Boost.cleanOldSharedMods(gameDir.resolve("mods"));
-        List<String> mods = new ArrayList<>(pack == null ? settings.enabledMods() : List.of());
-        if (pack != null) log.accept("Modpack " + pack.name() + " is on, so the Boost mods are off");
+        List<String> mods = new ArrayList<>(boost ? settings.enabledMods() : List.of());
+        if (pack != null) log.accept("Modpack " + pack.name() + " is on, " + (boost ? "together with" : "without") + " the Boost mods");
         if (account.elyBy()) {
             mods.remove("secureskins");
             log.accept("Ely.by account: disabled SecureSkins (blocks non-Mojang skins)");

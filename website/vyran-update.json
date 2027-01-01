@@ -1,8 +1,8 @@
 {
-  "version": "2.3.2",
+  "version": "2.3.3",
   "url": "VYRAN-Windows.zip",
-  "sha256": "53abd9c2a09260df0384798b07787783f2d5dac02d4f657db1b6b656eefedf57",
-  "size": 77259031,
-  "notes": "Drop mods and modpacks on the Boost tab. Replay Editor button in the game menu.",
-  "publishedAt": "2027-01-01T13:44:38Z"
+  "sha256": "7ac9ba2b002c591fe355dfa5dce2abbc4a94094a900a32a07d880b262c81029a",
+  "size": 77259482,
+  "notes": "Modpacks now run together with the Boost mods, so the OneClient UI stays on.",
+  "publishedAt": "2027-01-01T14:17:37Z"
 }

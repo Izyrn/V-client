@@ -518,13 +518,15 @@ public final class Vyran extends Application implements FeatureHost {
                 if (disabled > 0) log("A downloaded mod stopped Minecraft from starting. Turned off " + disabled
                         + " downloaded mod(s); they are in " + prepared.userMods().resolve("disabled"));
                 // Without the player's own mods in the way, a pack that never got to the title screen is the one to blame.
-                DroppedMods.Pack broken = code != 0 && !bench && disabled == 0 ? GameInstaller.turnOffPackAfterCrash(prepared, droppedMods) : null;
-                if (broken != null) log("The modpack " + broken.name() + " stopped Minecraft from starting, so it is turned off");
+                DroppedMods.Pack broken = code != 0 && !bench && disabled == 0 ? GameInstaller.changePackAfterCrash(prepared, droppedMods) : null;
+                if (broken != null) log("The modpack " + broken.name() + " stopped Minecraft from starting, so "
+                        + (broken.boost() ? "the Boost mods stay off while it is on" : "it is turned off"));
                 String benchText = bench && java.nio.file.Files.isRegularFile(result) ? benchSummary(java.nio.file.Files.readString(result)) : null;
                 if (benchText != null) log("FPS test: " + benchText);
                 Platform.runLater(() -> {
                     status.setText(benchText != null ? "FPS test: " + benchText
                             : disabled > 0 ? "A downloaded mod crashed the game. It is turned off now: press Play again"
+                            : broken != null && broken.boost() ? broken.name() + " did not start with the Boost mods. Press Launch to run it without them"
                             : broken != null ? broken.name() + " crashed the game. It is turned off now, see Console"
                             : code == 0 ? "Ready" : "Minecraft closed with an error, see Console");
                     if (code != 0) stage.setIconified(false);
@@ -787,9 +789,9 @@ public final class Vyran extends Application implements FeatureHost {
                     CheckBox on = new CheckBox();
                     on.setSelected(pack.on());
                     on.setOnAction(e -> changeDropped(list, () -> droppedMods.setOn(pack, on.isSelected())));
-                    list.getChildren().add(row(n++, pack.name(), "Modpack for " + pack.game() + (pack.on()
-                            ? ". On: it uses its own mods, so the Boost mods below are off for " + pack.game() + "."
-                            : ". Off: " + pack.game() + " uses the Boost mods."),
+                    list.getChildren().add(row(n++, pack.name(), "Modpack for " + pack.game() + (!pack.on() ? ". Off."
+                            : pack.boost() ? ". On, together with the Boost mods that fit it."
+                            : ". On, without the Boost mods below: they do not work together."),
                             new HBox(14, on, removeButton(list, pack.name(), () -> droppedMods.removePack(pack)))));
                 }
                 for (ModJar mod : mods) {
